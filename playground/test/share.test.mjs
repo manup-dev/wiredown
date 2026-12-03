@@ -51,3 +51,13 @@ test('a trailing !play asks for the Play panel; the text decodes the same', asyn
   assert.equal((await decodeShare('#' + h + '!other')).reason, 'corrupt')
   assert.equal(PLAY_SUFFIX, '!play')
 })
+
+test('the reph link carries the same share value in its fragment', async () => {
+  const { rephUrl, REPH_OPEN_URL } = await import('../share.js')
+  const text = 'screen a "A"\n  button "Go" -> b\n\nscreen b "B"\n'
+  const url = new URL(rephUrl(await encodeShare(text)))
+  assert.equal(REPH_OPEN_URL, 'https://reph.dev/open?ref=wd-playground#wd=')
+  assert.equal(url.origin + url.pathname + url.search, 'https://reph.dev/open?ref=wd-playground')
+  assert.match(url.hash, /^#wd=v1:[A-Za-z0-9_-]+$/)
+  assert.deepEqual(await decodeShare(url.hash.slice('#wd='.length)), { ok: true, text })
+})

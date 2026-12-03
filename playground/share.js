@@ -26,6 +26,10 @@ export async function encodeShare(text) {
   return 'v1:' + b64url(await pipe(new TextEncoder().encode(text), new CompressionStream('deflate-raw')));
 }
 
+/** "Edit in reph": the same `v1:` value in the fragment of reph's open page, so no server sees the text. */
+export const REPH_OPEN_URL = 'https://reph.dev/open?ref=wd-playground#wd=';
+export const rephUrl = (share) => REPH_OPEN_URL + share;
+
 /** A link may end in `!play`: open the Play panel once the text is in. */
 export const PLAY_SUFFIX = '!play';
 export function splitPlay(hash) {

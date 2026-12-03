@@ -2,6 +2,8 @@
 const NARROW = new Set("ijl.,'!|".split(''));
 const WIDE = new Set('mwMW@'.split(''));
 const MARK = /^\p{M}$/u;
+// No combining mark sits below U+0300, so plain Latin text never runs the regex.
+const isMark = (ch) => ch.charCodeAt(0) >= 0x300 && MARK.test(ch);
 
 function isWide(cp) {
   return (cp >= 0x1100 && cp <= 0x115f) || (cp >= 0x2e80 && cp <= 0xa4cf) || (cp >= 0xac00 && cp <= 0xd7a3) ||
@@ -14,7 +16,7 @@ function charEm(ch) {
   if (NARROW.has(ch)) return 0.28;
   if (WIDE.has(ch)) return 0.86;
   if (ch >= '0' && ch <= '9') return 0.56;
-  if (MARK.test(ch)) return 0;
+  if (isMark(ch)) return 0;
   const cp = ch.codePointAt(0);
   return isWide(cp) ? 1 : 0.55;
 }
@@ -31,7 +33,7 @@ const wide = (ch) => isWide(ch.codePointAt(0));
 function graphemes(s) {
   const out = [];
   for (const ch of s) {
-    if (out.length && MARK.test(ch)) out[out.length - 1] += ch;
+    if (out.length && isMark(ch)) out[out.length - 1] += ch;
     else out.push(ch);
   }
   return out;
@@ -76,8 +78,10 @@ export function wrapText(text, size, maxWidth, weight = 'normal') {
       if (cur !== '' && curW + gap + ww <= max) { cur += (gap ? ' ' : '') + wd; curW += gap + ww; continue; }
       if (cur !== '') push();
       if (ww <= max) { cur = wd; curW = ww; continue; }
+      const k = weight === 'bold' ? 1.06 : 1;
       for (const g of graphemes(wd)) {
-        const gw = w(g);
+        // textWidth's own sum, without a string walk for the usual one-character grapheme.
+        const gw = g.length === 1 ? charEm(g) * size * k : w(g);
         if (cur !== '' && curW + gw > max) push();
         cur += g; curW += gw;
       }

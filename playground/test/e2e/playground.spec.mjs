@@ -21,6 +21,24 @@ test('share link round trip', async ({ page, context }) => {
   await expect(other.getByRole('textbox', { name: 'wiredown source' })).toHaveValue(/Hello/)
 })
 
+test('Edit in reph opens reph in a new tab with the same share value in the hash, and sends nothing before', async ({ page, context }) => {
+  const asked = []
+  await context.route('https://reph.dev/**', (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: 'ok' }) })
+  await page.goto('/')
+  await page.getByRole('textbox', { name: 'wiredown source' }).fill('screen s "Shared"\n  h1 "Hello"\n')
+  expect(asked).toEqual([])
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Edit in reph' }).click()])
+  await tab.waitForLoadState()
+  const url = new URL(tab.url())
+  expect(url.origin + url.pathname + url.search).toBe('https://reph.dev/open?ref=wd-playground')
+  expect(await tab.evaluate(() => window.opener)).toBeNull()
+  const back = await context.newPage()
+  await back.goto('/#' + url.hash.slice('#wd='.length))
+  await expect(back.getByRole('textbox', { name: 'wiredown source' })).toHaveValue('screen s "Shared"\n  h1 "Hello"\n')
+  // The request for the page carries no fragment.
+  expect(asked).toEqual(['https://reph.dev/open?ref=wd-playground'])
+})
+
 test('examples, export tab and AI prompt', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')

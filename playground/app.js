@@ -2,7 +2,7 @@
 // Everything runs in the page: no server, no request. Share links carry the text in the URL hash.
 import { renderMockBlock, parseMock, renderScreenSvg, lintMock, slug, AI_CONTRACT, WIREDOWN_CSS } from '../src/index.js';
 import { toOpenUI, toHTML } from '../src/export/index.js';
-import { encodeShare, decodeShare, splitPlay } from './share.js';
+import { encodeShare, decodeShare, splitPlay, rephUrl } from './share.js';
 import { EXAMPLES } from './examples.js';
 import { initSelect } from './select.js';
 import { initLayout } from './layout.js';
@@ -211,6 +211,14 @@ $('share').addEventListener('click', async () => {
   if (await copyText(url)) { toast('Link copied'); return; }
   history.replaceState(null, '', url);
   toast('Could not copy the link. Copy it from the address bar.');
+});
+// Opens the text in reph, in a new tab. Nothing leaves the page until this click; the text rides in the URL hash.
+$('reph').addEventListener('click', async () => {
+  let hash;
+  try { hash = shareFor.text === source.value ? shareFor.hash : await encodeShare(source.value); } catch { toast('Could not make the link in this browser.'); return; }
+  const a = document.createElement('a');
+  a.href = rephUrl(hash); a.target = '_blank'; a.rel = 'noopener';
+  document.body.append(a); a.click(); a.remove();
 });
 $('ai').addEventListener('click', async () => {
   const ok = await copyText(AI_CONTRACT + '\n\nDescribe your screens:\n');
