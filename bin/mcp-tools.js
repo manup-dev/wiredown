@@ -2,6 +2,7 @@
 // handler returns an MCP tool result; a refusal is { isError: true } with one plain sentence.
 import { lintMock, parseMock, renderMockBlock, renderScreenSvg, isWiredownLang, fenceLang, AI_CONTRACT, WM_LIMITS } from '../src/index.js';
 import { flowPath, renderFlowAnimation } from '../src/export/index.js';
+import { kitContract } from '../src/kits-define.js';
 import { isFlowError } from '../src/export/animate.js';
 import { playgroundLink, wantsPrototype } from './link.js';
 import { PathError, outFile, outFolder, writeAll } from './safe-write.js';
@@ -77,10 +78,10 @@ const lineOf = (p) => `${p.line}:${p.column || 1} ${p.severity} ${p.code} ${p.me
 const NOT_PARSED = 'The block does not parse, so nothing was drawn. Call lint_wiredown to see the problems.';
 
 const HANDLERS = {
-  get_wiredown_grammar: () => ({ content: [text(AI_CONTRACT)] }),
+  get_wiredown_grammar: (a, ctx) => ({ content: [text(AI_CONTRACT + kitContract(ctx.kits || []))] }),
 
   lint_wiredown: (a, ctx) => {
-    const problems = lintMock(a.source, a.info, { icons: ctx.icons }).map((p) => ({ line: p.line, column: p.column || 1, severity: p.severity, code: p.code, message: p.message }));
+    const problems = lintMock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits }).map((p) => ({ line: p.line, column: p.column || 1, severity: p.severity, code: p.code, message: p.message }));
     const structured = { ok: !problems.some((p) => p.severity === 'error'), problems };
     const summary = problems.length ? problems.map(lineOf).join('\n') : 'No problems.';
     return { content: [text(summary), text(JSON.stringify(structured))], structuredContent: structured };
@@ -96,19 +97,19 @@ const HANDLERS = {
   render_wiredown: (a, ctx) => {
     const r = parseMock(a.source, a.info);
     if (!r.ok) return refuse(NOT_PARSED);
-    if (a.outDir === undefined) return { content: [text(renderMockBlock(a.source, a.info, { icons: ctx.icons }))] };
+    if (a.outDir === undefined) return { content: [text(renderMockBlock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits }))] };
     const bad = r.mock.screens.find((s) => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(String(s.id)));
     if (bad) return refuse(`The screen id ${bad.id} cannot be a file name.`);
     const root = ctx.root();
     const segs = outFolder(root, a.outDir);
-    const files = r.mock.screens.map((s, j) => ({ segs, name: `${s.id}.svg`, text: renderScreenSvg(r.mock, j, 0, ctx.icons), what: 'outDir' }));
+    const files = r.mock.screens.map((s, j) => ({ segs, name: `${s.id}.svg`, text: renderScreenSvg(r.mock, j, 0, { icons: ctx.icons, kits: ctx.kits }), what: 'outDir' }));
     const written = writeAll(root, files);
     return { content: [text(`Wrote ${written.length} file${written.length === 1 ? '' : 's'}:\n${written.join('\n')}`)] };
   },
 
   animate_wiredown: (a, ctx) => {
     if (!flowPath(a.source, a.info).ok) return refuse(NOT_PARSED);
-    const svg = renderFlowAnimation(a.source, a.info, { icons: ctx.icons });
+    const svg = renderFlowAnimation(a.source, a.info, { icons: ctx.icons, kits: ctx.kits });
     if (isFlowError(svg)) return refuse(svg.includes('too large') ? 'The flow is too large to animate (over 2 MB).' : 'The flow could not be drawn.');
     const root = ctx.root();
     const { segs, name } = outFile(root, a.out);

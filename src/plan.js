@@ -22,14 +22,15 @@ function spec(n) {
   return { dir, pad: num(n.attrs.pad, PADS[n.kind] || 0), gap: num(n.attrs.gap, gapDefault), minH: MIN_H[n.kind] || 0 };
 }
 
-export function newCtx() { return { hug: new Map(), nat: new Map(), min: new Map() }; }
+/** kit: { kits, use } when the block uses kits (kits.js), else null. */
+export function newCtx(kit = null) { return { hug: new Map(), nat: new Map(), min: new Map(), kit }; }
 
 const hNum = (c) => (c.attrs.h !== undefined && c.attrs.h !== 'fill' && c.attrs.h !== 'hug' ? num(c.attrs.h, null) : null);
 const wNum = (c) => (c.attrs.w !== undefined && c.attrs.w !== 'fill' && c.attrs.w !== 'hug' ? num(c.attrs.w, null) : null);
 const grow = (c) => num(c.attrs.grow, 0);
 
 export function hugW(n, ctx) {
-  if (!isContainer(n)) return leafHug(n);
+  if (!isContainer(n)) return leafHug(n, ctx.kit);
   let v = ctx.hug.get(n);
   if (v !== undefined) return v;
   const sp = spec(n);
@@ -51,7 +52,7 @@ export function hugW(n, ctx) {
 // Min-content width: the narrowest a node can be without breaking a word that would fit
 // (a row shrinks its children toward this before any label breaks inside a word).
 export function minW(n, ctx) {
-  if (!isContainer(n)) return leafMin(n);
+  if (!isContainer(n)) return leafMin(n, ctx.kit);
   let v = ctx.min.get(n);
   if (v !== undefined) return v;
   const sp = spec(n);
@@ -72,7 +73,7 @@ export function minW(n, ctx) {
 const gridCols = (n) => Math.min(12, Math.max(1, Math.round(num(n.attrs.cols, 2))));
 
 export function naturalH(n, w, ctx) {
-  if (!isContainer(n)) return leafSize(n, w).h;
+  if (!isContainer(n)) return leafSize(n, w, ctx.kit).h;
   let m = ctx.nat.get(n);
   if (!m) { m = new Map(); ctx.nat.set(n, m); }
   let h = m.get(w);
@@ -85,7 +86,7 @@ function colW(c, align, iw, ctx) {
   if (wn !== null) return Math.min(wn, iw);
   if (c.attrs.w === 'fill') return iw;
   if (c.attrs.w === 'hug') return Math.min(hugW(c, ctx), iw);
-  if (align === 'stretch' || (align === undefined && FILL_KINDS.has(c.kind))) return iw;
+  if (align === 'stretch' || (align === undefined && (FILL_KINDS.has(c.kind) || c.kit))) return iw; // kit elements fill like images
   return Math.min(hugW(c, ctx), iw);
 }
 

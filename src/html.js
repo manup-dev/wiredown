@@ -46,7 +46,7 @@ function notesHtml(mock) {
   return out + '</ol>';
 }
 
-/** opts: { blockIndex, digest, icons }. Returns the figure, or an error card (too large, not drawable). */
+/** opts: { blockIndex, digest, icons, kits }. Returns the figure, or an error card (too large, not drawable). */
 export function renderMockHtml(mock, opts = {}) {
   try {
     if (!mock || !Array.isArray(mock.screens) || !mock.screens.length) return messageCard(MSG.empty);
@@ -65,7 +65,7 @@ export function renderMockHtml(mock, opts = {}) {
       if (g.length > 1) out += '<div class="wm-variants">';
       for (const i of g) {
         const s = mock.screens[i];
-        const svg = renderScreenSvg(mock, i, b, opts && opts.icons);
+        const svg = renderScreenSvg(mock, i, b, { icons: opts && opts.icons, kits: opts && opts.kits });
         if (!svg) return messageCard(MSG.failed);
         const id = typeof s.id === 'string' && SCREEN_ID.test(s.id) ? ` id="wm-${b}-${s.id}"` : '';
         const mo = proto ? (s.root && s.root.attrs && s.root.attrs.motion) || mock.motion : null;

@@ -3,8 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { basename, extname, join, relative, resolve } from 'node:path';
-import { lintMock, parseMock, isIconPack, renderScreenSvg, renderMockBlock, escapeXml, AI_CONTRACT, WIREDOWN_CSS } from '../src/index.js';
+import { lintMock, parseMock, isIconPack, isKit, renderScreenSvg, renderMockBlock, escapeXml, AI_CONTRACT, WIREDOWN_CSS } from '../src/index.js';
 import { findFences } from '../src/fences.js';
+import { kitContract } from '../src/kits-define.js';
 import { toHTML, toOpenUI, flowPath, renderFlowAnimation } from '../src/export/index.js';
 import { isFlowError } from '../src/export/animate.js';
 import { playgroundLink } from './link.js';
@@ -13,16 +14,21 @@ import { marked } from './marker.js';
 export class UsageError extends Error {}
 
 /** Icon packs from module specifiers (a path, or a package resolved from the current folder). */
-export async function loadPacks(specs) {
+export const loadPacks = (specs) => loadAddOns(specs, isIconPack, 'icon pack');
+export const loadKits = (specs) => loadAddOns(specs, isKit, 'kit');
+
+// Each spec is a path or a package name whose default export is one add-on (or a list) made by
+// this copy of wiredown.
+async function loadAddOns(specs, isOne, what) {
   const out = [];
   for (const spec of specs) {
     let mod;
     try {
       const file = /^(\.{0,2}[\\/]|[a-zA-Z]:[\\/])/.test(spec) ? pathToFileURL(resolve(process.cwd(), spec)).href : pathToFileURL(createRequire(join(process.cwd(), 'x.js')).resolve(spec)).href;
       mod = await import(file);
-    } catch { throw new UsageError(`cannot load the icon pack ${spec}`); }
+    } catch { throw new UsageError(`cannot load the ${what} ${spec}`); }
     const list = [].concat(mod.default);
-    if (!list.length || !list.every(isIconPack)) throw new UsageError(`${spec} does not export an icon pack made by this wiredown (install one copy of wiredown, or pass a pack built with it)`);
+    if (!list.length || !list.every(isOne)) throw new UsageError(`${spec} does not export ${what === 'kit' ? 'a kit' : 'an icon pack'} made by this wiredown (install one copy of wiredown, or pass one built with it)`);
     out.push(...list);
   }
   return out;
@@ -36,9 +42,9 @@ export function blocksOf(path) {
   return [{ body: text, info: 'wiredown', bodyLine: 1, openLine: 1 }];
 }
 
-export function lint(paths, { icons } = {}) {
+export function lint(paths, { icons, kits } = {}) {
   const out = [];
-  for (const path of paths) for (const b of blocksOf(path)) for (const p of lintMock(b.body, b.info, { icons })) {
+  for (const path of paths) for (const b of blocksOf(path)) for (const p of lintMock(b.body, b.info, { icons, kits })) {
     out.push({ file: path, line: p.line > 0 ? b.bodyLine + p.line - 1 : b.openLine, column: p.column || 1, severity: p.severity, code: p.code, message: p.message });
   }
   return out;
@@ -46,13 +52,13 @@ export function lint(paths, { icons } = {}) {
 
 export const formatProblem = (p) => `${relative(process.cwd(), p.file) || p.file}:${p.line}:${p.column} ${p.severity} ${p.code} ${p.message}`;
 
-export function render(path, { out = '.', format = 'svg', icons } = {}) {
+export function render(path, { out = '.', format = 'svg', icons, kits } = {}) {
   mkdirSync(out, { recursive: true });
   const stem = basename(path, extname(path));
   const blocks = blocksOf(path);
   const written = [];
   if (format === 'html') {
-    const figs = blocks.map((b, i) => renderMockBlock(b.body, b.info, { blockIndex: i, icons })).join('\n');
+    const figs = blocks.map((b, i) => renderMockBlock(b.body, b.info, { blockIndex: i, icons, kits })).join('\n');
     const file = join(out, `${stem}.html`);
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>${escapeXml(stem)}</title><style>${WIREDOWN_CSS}</style>\n${figs}\n`);
     return [file];
@@ -62,7 +68,7 @@ export function render(path, { out = '.', format = 'svg', icons } = {}) {
     if (!r.ok) throw new UsageError(`${path}: block ${i + 1} does not parse (run wiredown lint)`);
     r.mock.screens.forEach((s, j) => {
       const file = join(out, `${stem}${blocks.length > 1 ? `-${i + 1}` : ''}-${s.id}.svg`);
-      writeFileSync(file, marked(renderScreenSvg(r.mock, j, i, icons)));
+      writeFileSync(file, marked(renderScreenSvg(r.mock, j, i, { icons, kits })));
       written.push(file);
     });
   });
@@ -88,7 +94,7 @@ export function exportFiles(path, { to, out = '.' }) {
 }
 
 /** One block's flow as a standalone animated SVG file. `block` is 1-based (default the first fence). */
-export function animate(path, { out = 'flow.svg', block = '1', step, credit = true, icons } = {}) {
+export function animate(path, { out = 'flow.svg', block = '1', step, credit = true, icons, kits } = {}) {
   const blocks = blocksOf(path);
   const n = Number(block);
   if (!blocks.length) throw new UsageError(`${path} has no wiredown block`);
@@ -97,7 +103,7 @@ export function animate(path, { out = 'flow.svg', block = '1', step, credit = tr
   if (s !== undefined && !(s >= 0.5 && s <= 30)) throw new UsageError('--step must be seconds from 0.5 to 30');
   const b = blocks[n - 1];
   if (!flowPath(b.body, b.info).ok) throw new UsageError(`${path}: block ${n} does not parse (run wiredown lint)`);
-  const svg = renderFlowAnimation(b.body, b.info, { step: s, credit, icons });
+  const svg = renderFlowAnimation(b.body, b.info, { step: s, credit, icons, kits });
   if (isFlowError(svg)) throw new UsageError(`${path}: block ${n} ${svg.includes('too large') ? 'is too large to animate (over 2 MB)' : 'could not be drawn'}`);
   writeFileSync(out, marked(svg));
   return out;
@@ -115,4 +121,5 @@ export function link(path, { block = '1' } = {}) {
   return url;
 }
 
-export const contract = () => AI_CONTRACT;
+/** The language reference, with each loaded kit's kinds after it. */
+export const contract = (kits = []) => AI_CONTRACT + kitContract(kits);

@@ -33,7 +33,7 @@ export function render(root = document, opts = {}) {
     const info = (code.getAttribute('data-meta') || pre.getAttribute('data-meta') || 'wiredown').trim();
     const tpl = doc.createElement('template');
     // The library's output is trusted: escaped text, allowlisted SVG, no script.
-    tpl.innerHTML = renderMockBlock(code.textContent ?? '', info, { blockIndex: count++, icons: packsFrom(opts) });
+    tpl.innerHTML = renderMockBlock(code.textContent ?? '', info, { blockIndex: count++, icons: packsFrom(opts), kits: opts && opts.kits });
     pre.replaceWith(tpl.content);
     n++;
   }

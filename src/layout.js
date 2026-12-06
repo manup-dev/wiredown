@@ -16,7 +16,7 @@ function box(node, x, y, w, h, ctx) {
     if (p.lines) b.lines = p.lines;
     for (const k of p.kids) b.children.push(box(k.c, x + k.x, y + k.y, k.w, k.h, ctx));
   } else {
-    const s = leafSize(node, w);
+    const s = leafSize(node, w, ctx.kit);
     if (s.lines) b.lines = s.lines;
     if (s.fieldY !== undefined) b.fieldY = r2(y + s.fieldY);
   }
@@ -39,9 +39,9 @@ function overlay(node, W, viewH, ctx) {
 
 export const FIT_MIN = 240;
 
-/** screen: parsed Screen; device: { w, h, fit? }. */
-export function layoutScreen(screen, device) {
-  const ctx = newCtx();
+/** screen: parsed Screen; device: { w, h, fit? }; kit: { kits, use } to size kit elements. */
+export function layoutScreen(screen, device, kit = null) {
+  const ctx = newCtx(kit);
   const root = screen.root;
   const content = naturalH(root, device.w, ctx);
   const fit = device.fit === true && !root.children.some((c) => OVERLAYS.has(c.kind));

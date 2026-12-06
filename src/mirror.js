@@ -9,9 +9,9 @@ function flip(b, W, depth) {
   for (const c of b.children) flip(c, W, depth + 1);
 }
 
-/** layoutScreen, mirrored when the block says @dir rtl. */
-export function screenLayout(mock, screen) {
-  const layout = layoutScreen(screen, mock.device);
+/** layoutScreen (kit elements sized by `kits`), mirrored when the block says @dir rtl. */
+export function screenLayout(mock, screen, kits = []) {
+  const layout = layoutScreen(screen, mock.device, mock.use ? { kits, use: mock.use } : null);
   if (mock.dir === 'rtl') flip(layout.root, layout.width, 0);
   return layout;
 }

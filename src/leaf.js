@@ -1,6 +1,7 @@
 // Intrinsic widths and wrapped heights of nodes that have no laid-out children.
 import { longestWord, textWidth, wrapText } from './measure.js';
 import { FONT, LINE, S } from './sizes.js';
+import { kitKind, kitHug, kitHeight } from './kits.js';
 
 const label = (n) => n.labels[0] || '';
 const num = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -13,8 +14,13 @@ export const STAT = { pad: 16, value: 28, valueLine: 36, gap: 4, min: 120 };
 const statHug = (n) => Math.max(STAT.min, Math.ceil(Math.max(textWidth(label(n), FONT.small), textWidth(n.labels[1] || '', STAT.value, 'bold'), textWidth(n.attrs.delta || '', FONT.small))) + 2 * STAT.pad + 2);
 const statH = (n) => 2 * STAT.pad + LINE.small + STAT.gap + STAT.valueLine + (n.attrs.delta ? LINE.small : 0);
 
-/** Natural (unwrapped) width. */
-export function leafHug(n) {
+// The kind spec of a kit element when its kit is loaded, else null (it sizes as an unknown kind).
+const kitOf = (n, kit) => (kit && n.kit ? kitKind(n, kit.kits, kit.use) : null);
+
+/** Natural (unwrapped) width. kit: { kits, use } (plan.js), for kit elements. */
+export function leafHug(n, kit) {
+  const spec = kitOf(n, kit);
+  if (spec) return kitHug(spec, n);
   const k = n.kind;
   const t = label(n);
   if (k === 'h1' || k === 'h2' || k === 'h3') return textWidth(t, FONT[k], 'bold');
@@ -42,7 +48,8 @@ export function leafHug(n) {
 /** Min-content width: the narrowest the node can be drawn without breaking a word inside its
  *  label (its widest word plus the kind's own padding and icon). Kinds that draw their label on
  *  one line, and pictures, keep their natural width. Never more than leafHug. */
-export function leafMin(n) {
+export function leafMin(n, kit) {
+  if (kitOf(n, kit)) return leafHug(n, kit);
   const k = n.kind;
   const t = label(n);
   const lw = (size, weight) => longestWord(t, size, weight);
@@ -60,7 +67,9 @@ export function leafMin(n) {
 }
 
 /** Height at width w, the wrapped lines and (field kinds) the field's y offset. */
-export function leafSize(n, w) {
+export function leafSize(n, w, kit) {
+  const spec = kitOf(n, kit);
+  if (spec) return { h: kitHeight(spec, n, w) };
   const k = n.kind;
   const t = label(n);
   if (k === 'h1' || k === 'h2' || k === 'h3' || k === 'text' || k === 'link') {

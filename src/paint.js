@@ -8,6 +8,7 @@ import { CONTROL_PAINT } from './paintControls.js';
 import { DATA_PAINT } from './paintData.js';
 import { TABLE_PAINT } from './paintTable.js';
 import { toneOf } from './looks.js';
+import { kitKind, kitPaint, kitPlaceholder } from './kits.js';
 
 const SCREEN_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const HEAD = new Set(['h1', 'h2', 'h3']);
@@ -138,6 +139,10 @@ const FRAME_PAINT = {
   },
   unknown(b, ctx) {
     const n = b.node;
+    if (n.kit) {
+      const spec = kitKind(n, ctx.kits, ctx.use);
+      return (spec && kitPaint(spec, b, ctx)) || kitPlaceholder(b, ctx);
+    }
     const t = label(n) || n.typed || '';
     const cy = b.y + Math.min(b.h, 44) / 2;
     return [
@@ -219,10 +224,11 @@ function stamp(text) {
 }
 
 /** layout: layoutScreen output; returns the screen's ops (the frame is the serializer's). */
-export function paintScreen(layout, mock, screenIndex, blockIndex = 0) {
+/** kits: the host's loaded kits (kits.js), for the block's kit elements. */
+export function paintScreen(layout, mock, screenIndex, blockIndex = 0, kits = []) {
   const look = lookOf(mock.look, mock);
   const ids = new Set((mock.screens || []).map((s) => s.id).filter((id) => typeof id === 'string' && SCREEN_ID.test(id)));
-  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl' };
+  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl', kits, use: mock.use || null };
   const root = layout.root;
   const flow = [];
   const over = [];

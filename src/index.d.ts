@@ -18,6 +18,8 @@ export interface WmNode {
   line: number; col: number; endCol: number;
   /** Typed word of an unknown kind (kind === 'unknown'). */
   typed?: string;
+  /** Under `@use`, an unknown word is a kit element (kind 'unknown', `typed` its kind word). */
+  kit?: true;
   /** Set on every node produced by a define use; its span is the use line's. */
   fromDefine?: string;
 }
@@ -35,6 +37,8 @@ export interface Mock {
   dir?: 'rtl';
   /** `@stamp "Concept"`: a tag drawn above every screen. */
   stamp?: string;
+  /** `@use charts`: the kits whose kinds the block uses. */
+  use?: string[];
   title: string | null;
   flow: string[] | null;
   screens: WmScreen[];
@@ -64,7 +68,8 @@ export interface WmBox {
   children: WmBox[];
 }
 export interface WmLayout { root: WmBox; width: number; height: number; fold: number | null }
-export function layoutScreen(screen: WmScreen, device: { w: number; h: number; fit?: boolean }): WmLayout;
+/** kit: `{ kits, use }` to size kit elements (renderScreenSvg passes it). */
+export function layoutScreen(screen: WmScreen, device: { w: number; h: number; fit?: boolean }, kit?: { kits: readonly Kit[]; use: readonly string[] } | null): WmLayout;
 
 /** Paint tokens name colours; only the serializer turns them into attributes for a look. */
 export type FillToken = 'none' | 'clear' | 'wash' | 'faint' | 'soft' | 'mid' | 'solid' | 'ink' | 'strong' | 'muted' | 'hint'
@@ -103,6 +108,35 @@ export interface IconPack {
   readonly icons: Readonly<Record<string, string>>;
 }
 export function isIconPack(value: unknown): value is IconPack;
+/** What a kit's paint receives besides the element: its box and how the block looks. */
+export interface KitPaintApi {
+  x: number; y: number; w: number; h: number;
+  look: 'wire' | 'clean'; dark: boolean; rtl: boolean;
+  fit(text: string, size: number, maxW: number, weight?: 'normal' | 'bold'): string;
+  textWidth(text: string, size: number, weight?: 'normal' | 'bold'): number;
+  /** A tone attribute's token, or null. */
+  tone(value: unknown): 'good' | 'bad' | 'warn' | 'info' | null;
+  FONT: Readonly<Record<string, number>>; LINE: Readonly<Record<string, number>>;
+}
+/** What a kit sees of one element: copies of its labels, attributes and flags. */
+export interface KitElement { kind: string; id: string; labels: string[]; attrs: Record<string, string>; flags: string[] }
+export interface KitKind {
+  readonly name: string; readonly labels: number;
+  readonly attrs: Readonly<Record<string, string>>; readonly flags: readonly string[];
+  /** Height at width w (clamped 8..2000). */
+  size(el: KitElement, w: number): number;
+  /** Natural width (clamped 0..4000; 160 when missing). */
+  hug?(el: KitElement): number;
+  /** Plain drawing ops (rect circle line path text cross icon) in screen coordinates. */
+  paint(el: KitElement, api: KitPaintApi): Op[];
+  /** One sentence for the agent contract. */
+  readonly contract?: string;
+}
+/** A kit made by `defineKit` from `wiredown/kits`: frozen and branded. Pass kits as `opts.kits`; a block's `@use id` header names the ones it needs. */
+export interface Kit { readonly id: string; readonly name: string; readonly version: string; readonly license?: string; readonly url?: string; readonly kinds: Readonly<Record<string, KitKind>> }
+export function isKit(value: unknown): value is Kit;
+/** `charts@0.1.0` (ids sorted). A host that caches rendered output adds this to its cache key. */
+export function kitsKey(kits: readonly unknown[]): string;
 /** `lucide@0.1.0,tabler@0.1.0` (ids sorted). A host that caches rendered output adds this to its cache key. */
 export function iconPacksKey(packs: readonly unknown[]): string;
 /** Other names that resolve to a built-in icon (home is house, and so on). */
@@ -111,19 +145,20 @@ export const ICON_ALIASES: Readonly<Record<string, string>>;
 export function nearestIcon(name: string, names?: readonly string[]): string | null;
 /** Note numbers 1, 2, … in source order across the block; a variant's copy keeps its source number. */
 export function numberNotes(mock: Mock): Map<WmNode, number>;
-export function paintScreen(layout: WmLayout, mock: Mock, screenIndex: number, blockIndex?: number): Op[];
+export function paintScreen(layout: WmLayout, mock: Mock, screenIndex: number, blockIndex?: number, kits?: readonly Kit[]): Op[];
 export function serializeScreen(ops: Op[], opts: { width: number; height: number; title: string; blockIndex: number; screenId: string; look: 'wire' | 'clean'; dark?: boolean; accent?: string }): string;
 /** layoutScreen + paintScreen + serializeScreen for mock.screens[screenIndex]. */
-export function renderScreenSvg(mock: Mock, screenIndex: number, blockIndex?: number, icons?: readonly IconPack[]): string;
+/** host: the icon packs as a list (the 0.2 form), or `{ icons, kits }`. */
+export function renderScreenSvg(mock: Mock, screenIndex: number, blockIndex?: number, host?: readonly IconPack[] | { icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
 
 /** Storyboard order: groups of screen indexes (a base screen, then its variants), `start` = the prototype's first screen (-1 when none). */
 export function storyboard(mock: Mock): { groups: number[][]; start: number };
 /** The block index as the serializer reads it: an integer 0..9999, else 0. */
 export function blockIndexOf(value: unknown): number;
 /** One <figure class="wm …">: screens strip, notes legend, text outline; or an error card (empty, too large, not drawable). */
-export function renderMockHtml(mock: Mock, opts?: { blockIndex?: number; digest?: string; icons?: readonly IconPack[] }): string;
+export function renderMockHtml(mock: Mock, opts?: { blockIndex?: number; digest?: string; icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
 /** Fence body + info string → figure HTML or an error card. Never throws. */
-export function renderMockBlock(body: string, info?: string, opts?: { blockIndex?: number; icons?: readonly IconPack[] }): string;
+export function renderMockBlock(body: string, info?: string, opts?: { blockIndex?: number; icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
 /** `<div class="wm wm-error" role="note">`: one problem inline, several as a list of up to 5. A line below 1 prints the message alone. */
 export function renderErrorCard(errors: ReadonlyArray<{ line?: number; message?: string }> | null | undefined): string;
 /** Layout and prototype-view rules for hosts with a stylesheet, every selector under `.wm`. Never paint. */
@@ -149,7 +184,7 @@ export function isWiredownLang(lang: string): boolean;
  */
 export function wiredownPlugin(
   md: { renderer: { rules: { fence?: (tokens: any[], idx: number, options: any, env: any, self: any) => string } } },
-  opts?: { defer?: (env: any, html: string) => string; icons?: readonly IconPack[] },
+  opts?: { defer?: (env: any, html: string) => string; icons?: readonly IconPack[]; kits?: readonly Kit[] },
 ): void;
 export const WM_RENDER_VERSION: 1;
 /** 64-bit FNV-1a in two 32-bit lanes, 16 hex characters. */
@@ -165,7 +200,8 @@ export function mockDigest(body: string, info?: string): string;
 
 export interface WmLint extends WmError { severity: 'error' | 'warning' }
 /** parseMock's errors and warnings with a severity; unknown_kind, unknown_attr and dangling_link are errors; unknown info words are `unknown_info` warnings at line 0. At most 50. */
-export function lintMock(body: string, info?: string, opts?: { icons?: readonly IconPack[] }): WmLint[];
+/** With `opts.kits`, kit elements are checked against their kits; a kit the block uses but the host did not load is a `kit_missing` warning. */
+export function lintMock(body: string, info?: string, opts?: { icons?: readonly IconPack[]; kits?: readonly Kit[] }): WmLint[];
 /** The language reference for agents (3,000 to 7,000 characters), generated from KINDS. */
 export const AI_CONTRACT: string;
 /** A place for an added or moved element: before or after an element, or into a container (`at`

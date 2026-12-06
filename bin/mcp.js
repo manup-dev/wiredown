@@ -17,12 +17,13 @@ const validId = (id) => typeof id === 'string' || (typeof id === 'number' && Num
 
 /**
  * The message handler: one parsed JSON value in, one response object out (or null for a
- * notification or a client response). opts: { root, icons, log }.
+ * notification or a client response). opts: { root, icons, kits, log }.
  */
-export function createHandler({ root = process.cwd(), icons = [], log = (m) => process.stderr.write(m + '\n') } = {}) {
+export function createHandler({ root = process.cwd(), icons = [], kits = [], log = (m) => process.stderr.write(m + '\n') } = {}) {
   let checked = null;
   const ctx = {
     icons,
+    kits,
     log,
     // The write root is checked on first use, so a server started in a bad folder still reads and lints.
     root: () => (checked ??= checkRoot(root)),

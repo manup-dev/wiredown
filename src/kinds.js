@@ -1,9 +1,9 @@
 // Kind registry: one row per kind. Attr types: number | number:lo-hi | size | enum:a|b | string | color.
-const BOX = {
+export const BOX = Object.freeze({
   w: 'size', h: 'size', pad: 'number', gap: 'number', grow: 'number',
   align: 'enum:start|center|end|stretch', justify: 'enum:start|center|end|between',
   span: 'number', note: 'string',
-};
+});
 const TYPES = 'enum:text|password|email|number|search|tel|url';
 const TONES = 'enum:good|bad|warn|info';
 const BG = 'enum:soft|accent';

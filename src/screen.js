@@ -4,18 +4,25 @@ import { screenLayout } from './mirror.js';
 import { paintScreen } from './paint.js';
 import { serializeScreen } from './svg.js';
 import { iconContext, packsFrom } from './packs.js';
+import { kitsFrom } from './kits.js';
 
-/** `packs`: the host's icon packs (branded ones are used, the rest ignored). */
-export function renderScreenSvg(mock, screenIndex, blockIndex = 0, packs) {
+/**
+ * `host`: the host's icon packs as a list (the 0.2 form), or { icons, kits }. Branded packs and kits
+ * are used, the rest ignored.
+ */
+export function renderScreenSvg(mock, screenIndex, blockIndex = 0, host) {
+  const opts = Array.isArray(host) ? { icons: host } : host || {};
+  const packs = packsFrom(opts);
+  const kits = kitsFrom(opts);
   try {
     const screens = mock && Array.isArray(mock.screens) ? mock.screens : [];
     if (!Number.isInteger(screenIndex) || screenIndex < 0 || screenIndex >= screens.length) return '';
     const screen = screens[screenIndex];
-    const layout = screenLayout(mock, screen);
-    const ops = paintScreen(layout, mock, screenIndex, blockIndex);
+    const layout = screenLayout(mock, screen, kits);
+    const ops = paintScreen(layout, mock, screenIndex, blockIndex, kits);
     return serializeScreen(ops, {
       width: layout.width, height: layout.height, title: screen.label || screen.id,
-      blockIndex, screenId: screen.id, look: mock.look, dark: mock.dark, accent: mock.accent, icons: iconContext(packsFrom({ icons: packs }), mock.icons),
+      blockIndex, screenId: screen.id, look: mock.look, dark: mock.dark, accent: mock.accent, icons: iconContext(packs, mock.icons),
     });
   } catch {
     return '';

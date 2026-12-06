@@ -275,6 +275,25 @@ Add the stylesheet once where figures are shown: `wiredown/wiredown.css` (the sa
 
 The full language, lint and patch, and the API for building an editor on the drawing: [docs/language.md](docs/language.md).
 
+## Kits
+
+A kit adds element kinds the way an icon pack adds icons. A host loads it, and a block names it with `@use`:
+
+```js
+import { renderMockBlock } from 'wiredown';
+const charts = (await import('wiredown-kit-charts')).default;
+renderMockBlock(body, info, { kits: [charts] });
+```
+
+```wiredown
+@use charts
+chart "R07 inlet" type=line data="24.1, 25.6, 27.3, 29.4, 26.2" band=18-27 unit="°C"
+```
+
+Under `@use`, a word that is not a core kind is a kit element: it parses with no warning, and lint (with `kits`) checks its labels, attributes and flags against the kit. A kit the host did not load draws each of its elements as a labelled placeholder and lints as `kit_missing`. `renderMockBlock`, `renderMockHtml`, `renderScreenSvg` (`{ icons, kits }` as its fourth argument), `lintMock`, `wiredownPlugin`, `renderFlowAnimation` and the browser `render` take `kits`; the command line takes `--kits <module>` on `lint`, `render`, `animate`, `mcp` and `contract`, and the MCP grammar tool lists the loaded kits' kinds.
+
+Kits: [`wiredown-kit-charts`](integrations/kit-charts/README.md) (line, area, bar, sparkline and heat grid from the block's own numbers). Make your own with `defineKit` and `kitContract` from `wiredown/kits`: each kind gives its labels, typed attributes and flags, a `size(el, w)`, an optional `hug(el)`, and a `paint(el, box)` that returns plain drawing ops in the look's colour tokens. The core clamps the sizes, keeps only drawing ops (no links or groups), checks them again in the serializer, and draws the placeholder if the kit throws. `mockDigest` does not include kits, so a caching host adds `kitsKey(kits)` to its key.
+
 ## Icon packs
 
 A small set of icons is built in. Larger sets are separate packages that a host loads:

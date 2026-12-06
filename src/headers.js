@@ -1,4 +1,4 @@
-// @device @look @accent @dir @title @stamp @flow @icons @motion @requires.
+// @device @look @accent @dir @title @stamp @flow @icons @use @motion @requires.
 import { WM_LIMITS } from './limits.js';
 import { resolveDevice } from './devices.js';
 import { err } from './validate.js';
@@ -54,6 +54,11 @@ export function readHeader(raw, mock, flowAt, ctx) {
     const ids = rest.every((t) => t.t === 'word') ? rest.map((t) => t.v).join(' ').split(/[\s,]+/).filter(Boolean) : [];
     if (ids.length && ids.length <= 8 && ids.every((v) => PACK_ID.test(v))) { mock.icons = ids; mock.iconsAt = { line: raw.line, col: at.col }; }
     else fail('@icons lists up to 8 icon pack ids.');
+  } else if (at.v === 'use') {
+    // kits: element kinds a host loads (kits.js); under @use an unknown word is a kit element
+    const ids = rest.every((t) => t.t === 'word') ? rest.map((t) => t.v).join(' ').split(/[\s,]+/).filter(Boolean) : [];
+    if (ids.length && ids.length <= 8 && ids.every((v) => PACK_ID.test(v))) { mock.use = ids; mock.useAt = { line: raw.line, col: at.col }; ctx.use = ids; }
+    else fail('@use lists up to 8 kit ids.');
   } else if (at.v === 'motion') {
     if (one && one.t === 'word' && MOTIONS.includes(one.v)) mock.motion = one.v;
     else fail('@motion is none, slide, fade, push, sheet or zoom.');

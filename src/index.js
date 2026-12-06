@@ -10,6 +10,7 @@ export { escapeXml } from './escape.js';
 export { LOOKS, ACCENT } from './looks.js';
 export { ICONS, ICON_NAMES, ICON_ALIASES, iconPath, pathFromD, hasIcon, nearestIcon } from './icons.js';
 export { isIconPack, iconPacksKey } from './packs.js';
+export { isKit, kitsKey } from './kits.js';
 export { paintScreen, numberNotes } from './paint.js';
 export { serializeScreen } from './svg.js';
 export { renderScreenSvg } from './screen.js';

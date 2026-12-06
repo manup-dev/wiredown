@@ -68,7 +68,9 @@ export function buildNodes(raw, depth, subst, ctx) {
   if (!node) return [];
   if (!known) {
     node.typed = first.v;
-    warn(ctx, raw.line, first.col, 'unknown_kind', `${first.v} is not a known kind.`);
+    // under @use the word may be a kit's kind: lint and the renderers ask the loaded kits
+    if (ctx.use) node.kit = true;
+    else warn(ctx, raw.line, first.col, 'unknown_kind', `${first.v} is not a known kind.`);
   }
   fillNode(node, toks.slice(1), raw, ctx);
   if (known && KINDS[first.v].children === 'none') {

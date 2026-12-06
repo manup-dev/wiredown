@@ -7,6 +7,7 @@
 import { parseMock } from '../parse.js';
 import { renderScreenSvg } from '../screen.js';
 import { screenLayout } from '../mirror.js';
+import { kitsFrom } from '../kits.js';
 import { escapeXml as esc } from '../escape.js';
 import { textWidth } from '../measure.js';
 import { ACCENT } from '../looks.js';
@@ -37,7 +38,7 @@ function options(o, frame) {
   const step = Number.isFinite(v.step) && v.step >= 0.5 && v.step <= 30 ? v.step : 2.6;
   const tr = Number.isFinite(v.transition) && v.transition >= 0 ? v.transition : 0.45;
   const pal = frame && v.theme === 'dark' ? DARK : LIGHT;
-  return { step, transition: Math.min(tr, step * 0.4), credit: v.credit !== false, icons: v.icons, pal, frame: !!frame };
+  return { step, transition: Math.min(tr, step * 0.4), credit: v.credit !== false, icons: v.icons, kits: v.kits, pal, frame: !!frame };
 }
 
 // UTF-8 bytes of a string, counted without building it.
@@ -119,11 +120,11 @@ function build(body, info, o) {
   let bytes = 0;
   for (const st of steps) {
     const screen = mock.screens[st.index];
-    const svg = renderScreenSvg(mock, st.index, 0, o.icons);
+    const svg = renderScreenSvg(mock, st.index, 0, { icons: o.icons, kits: o.kits });
     if (!svg) return { error: errorSvg([{ line: 0, message: MSG.failed }], o) };
     bytes += utf8Len(svg);
     if (bytes > MAX_ANIMATION_BYTES) return { error: errorSvg([{ line: 0, message: TOO_LARGE }], o) };
-    const lay = screenLayout(mock, screen);
+    const lay = screenLayout(mock, screen, kitsFrom(o));
     const motion = (screen.root && screen.root.attrs && screen.root.attrs.motion) || mock.motion || 'fade';
     drawn.push({ st, screen, svg, lay, motion, w: lay.width + 2, h: lay.height + TOP + 1 });
   }

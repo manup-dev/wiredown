@@ -12,6 +12,8 @@
 - `unknown_icon` says when a loaded pack has the icon (add `@icons <pack>`) and names the pack route for bigger sets.
 - The HTML and OpenUI exports carry `tr` cells and `stat` tiles.
 - `PALETTE` gains a table with rows, a number tile and a logo row.
+- Kits: element kinds a host adds. `defineKit` and `kitContract` from the new `wiredown/kits` subpath, `isKit` and `kitsKey` in the core, the `kits` option on the renderers, lint, markdown-it and the browser `render`, the `@use` header, `--kits <module>` on the command line and in the MCP server (whose grammar tool lists the loaded kinds). A kit the host did not load lints as `kit_missing` and draws placeholders.
+- `wiredown-kit-charts`: `chart` with `type=line|area|bar|spark|heat`, `data`, `band`, `cols` and `unit`.
 - Old blocks draw byte for byte as before.
 
 ## 0.2.0 (2026-11-26)

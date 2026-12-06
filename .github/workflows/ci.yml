@@ -48,6 +48,9 @@ jobs:
       - name: Heroicons icon pack
         working-directory: integrations/icons-heroicons
         run: npm ci && npm test
+      - name: Charts kit
+        working-directory: integrations/kit-charts
+        run: npm ci && npm test
       - name: Benchmark harness (no network, no keys)
         working-directory: bench
         run: npm ci && npm test

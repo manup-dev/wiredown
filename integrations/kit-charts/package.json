@@ -1,0 +1,17 @@
+{
+  "name": "wiredown-kit-charts",
+  "version": "0.1.0",
+  "description": "Charts drawn from a block's own numbers: line, area, bar, sparkline and heat grid, as a wiredown kit",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/manup-dev/wiredown.git", "directory": "integrations/kit-charts" },
+  "homepage": "https://github.com/manup-dev/wiredown/tree/main/integrations/kit-charts",
+  "bugs": { "url": "https://github.com/manup-dev/wiredown/issues" },
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "chart.js", "index.d.ts", "README.md", "LICENSE"],
+  "keywords": ["wiredown", "kit", "chart", "heatmap", "wireframe"],
+  "peerDependencies": { "wiredown": ">=0.3.0" },
+  "devDependencies": { "wiredown": "file:../.." },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}
