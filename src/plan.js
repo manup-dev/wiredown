@@ -1,6 +1,6 @@
 // Flex planning for container nodes: child rectangles (relative to the node) for a width.
 import { longestWord, wrapText } from './measure.js';
-import { leafHug, leafMin, leafSize } from './leaf.js';
+import { leafHug, leafMin, leafSize, colsOf } from './leaf.js';
 import { LINE, FILL_KINDS, OVERLAYS, S } from './sizes.js';
 
 const num = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -100,6 +100,8 @@ function justify(kind, free, count) {
 }
 
 function headerOf(n, iw) {
+  // a table of rows draws its column names in a header band above them
+  if (n.kind === 'table') return colsOf(n).length ? { lines: colsOf(n), h: S.tableRow } : { h: 0 };
   if (!FRAME_HEADER.has(n.kind) || !n.labels[0]) return { lines: n.labels[0] ? [n.labels[0]] : undefined, h: 0 };
   const lines = wrapText(n.labels[0], 18, iw, 'bold');
   return { lines, h: lines.length * LINE.h3 + S.gap };

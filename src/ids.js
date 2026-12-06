@@ -32,8 +32,8 @@ function walk(root, fn) {
   }
 }
 
-export function deriveIds(screen) {
-  const used = new Set();
+/** used: ids already taken (a variant's added elements must not take its copied ones). */
+export function deriveIds(screen, used = new Set()) {
   walk(screen.root, (n) => { if (n.explicitId) used.add(n.id); });
   const counts = new Map();
   walk(screen.root, (n) => {

@@ -71,7 +71,8 @@ function describe(screens, screen, node, parent, lines) {
     if (n.fromDefine) pin = 'use';
     else if (patchTarget(screens, n.id)?.line === n.line) pin = 'patch';
   }
-  return { line: n.line, elementId: n.id, screenId: screen.variantOf ?? screen.id, label: n.fromDefine ? useLabel(n, lines) : labelOf(n), pin, frame: false };
+  const inBase = screen.variantOf && !(screen.added && screen.added.has(node));
+  return { line: n.line, elementId: n.id, screenId: inBase ? screen.variantOf : screen.id, label: n.fromDefine ? useLabel(n, lines) : labelOf(n), pin, frame: false };
 }
 
 // The element `elementId` drawn in screen `screenId` (that screen first, then the rest).
@@ -101,7 +102,11 @@ export function elementAtLine(body, info, line) {
   if (!r.ok) return null;
   const lines = body.split('\n');
   for (const screen of r.mock.screens) {
-    if (screen.variantOf) continue;
+    if (screen.variantOf) {
+      const hit = screen.added ? [...screen.added].find((n) => n.line === line) : null;
+      if (hit) return describe(r.mock.screens, screen, hit, withParents(screen.root).parent, lines);
+      continue;
+    }
     if (screen.line === line && isFrameLine(lines[line - 1])) return describe(r.mock.screens, screen, screen.root, new Map(), lines);
     const { parent, nodes } = withParents(screen.root);
     const node = nodes.find((n) => n !== screen.root && n.line === line);

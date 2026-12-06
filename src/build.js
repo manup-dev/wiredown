@@ -1,6 +1,7 @@
 // Builds Nodes from raw lines (kinds, defines, limits).
 import { WM_LIMITS } from './limits.js';
 import { KINDS } from './kinds.js';
+import { colsOf } from './leaf.js';
 import { err, warn, readParts, applyParts, checkPlacement } from './validate.js';
 import { substTokens, bindUse, applyExtra } from './define.js';
 
@@ -33,7 +34,11 @@ export function fillNode(node, toks, raw, ctx) {
 
 export function buildChildren(raw, depth, subst, ctx, node) {
   for (const c of raw.children) node.children.push(...buildNodes(c, depth + 1, subst, ctx));
-  for (const c of node.children) checkPlacement(c, node.kind, ctx);
+  const cols = node.kind === 'table' ? colsOf(node).length : 0;
+  for (const c of node.children) {
+    checkPlacement(c, node.kind, ctx);
+    if (cols && c.kind === 'tr' && c.labels.length > cols) warn(ctx, c.line, c.col, 'bad_value', `This row has ${c.labels.length} cells; the table has ${cols} columns.`);
+  }
 }
 
 export function buildNodes(raw, depth, subst, ctx) {

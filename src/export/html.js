@@ -83,8 +83,14 @@ function el(n, d) {
     case 'table': {
       const cols = String(n.attrs.cols ?? '').split(',').map((s) => s.trim()).filter(Boolean);
       const rows = Math.min(50, Number(num(n.attrs.rows) ?? 3));
+      const own = n.children.filter((c) => c.kind === 'tr');
       const tr = `<tr>${cols.map(() => '<td></td>').join('')}</tr>`;
-      return `${p}<table><thead><tr>${cols.map((c) => `<th>${e(c)}</th>`).join('')}</tr></thead><tbody>${tr.repeat(rows)}</tbody></table>`;
+      const body = own.length ? own.map((r) => `<tr>${r.labels.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('') : tr.repeat(rows);
+      return `${p}<table><thead><tr>${cols.map((c) => `<th>${e(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+    case 'stat': {
+      const delta = n.attrs.delta ? ` <span>${e(n.attrs.delta)}</span>` : '';
+      return `${p}<div class="stat"><small>${label(n)}</small> <strong>${label(n, 1)}</strong>${delta}</div>`;
     }
     case 'tabs': return `${p}<div role="tablist">${kids(n, d)}${p}</div>`;
     case 'tab': return `${p}<button type="button" role="tab" aria-selected="${has(n, 'selected')}">${label(n)}</button>`;

@@ -9,6 +9,6 @@ export const S = {
 };
 export const TEXT_KINDS = new Set(['h1', 'h2', 'h3', 'text', 'link']);
 // Kinds that fill the column's cross axis unless told otherwise; the rest hug.
-export const FILL_KINDS = new Set(['stack', 'row', 'grid', 'card', 'divider', 'input', 'textarea', 'select', 'image', 'table', 'navbar', 'tabbar', 'list', 'tabs', 'item', 'h1', 'h2', 'h3', 'text', 'spacer']);
+export const FILL_KINDS = new Set(['stack', 'row', 'grid', 'card', 'divider', 'input', 'textarea', 'select', 'image', 'table', 'navbar', 'tabbar', 'list', 'tabs', 'item', 'tr', 'h1', 'h2', 'h3', 'text', 'spacer']);
 export const OVERLAYS = new Set(['modal', 'sheet', 'toast']);
 export const ROW_KINDS = new Set(['row', 'tabs', 'tabbar']);

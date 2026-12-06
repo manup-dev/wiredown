@@ -1,8 +1,11 @@
-// @device @look @title @flow @icons @motion @requires.
+// @device @look @accent @dir @title @stamp @flow @icons @motion @requires.
 import { WM_LIMITS } from './limits.js';
 import { resolveDevice } from './devices.js';
 import { err } from './validate.js';
 import { PACK_ID } from './packs.js';
+import { ACCENT_NAMES } from './looks.js';
+
+export const STAMP_MAX = 16;
 
 export const MOTIONS = ['none', 'slide', 'fade', 'push', 'sheet', 'zoom'];
 
@@ -25,8 +28,20 @@ export function readHeader(raw, mock, flowAt, ctx) {
     if (d) mock.device = fit ? { ...d, fit: true } : d;
     else fail('@device is phone, tablet, laptop, desktop or WxH with sides from 100 to 4000, optionally followed by fit.');
   } else if (at.v === 'look') {
-    if (one && one.t === 'word' && (one.v === 'wire' || one.v === 'clean')) mock.look = one.v;
-    else fail('@look is wire or clean.');
+    // `dark` after the look: a dark plate with light ink, opt-in like `fit` on @device
+    const dark = rest.length === 2 && rest[1].t === 'word' && rest[1].v === 'dark';
+    const w = rest.length === 1 || dark ? rest[0] : null;
+    if (w && w.t === 'word' && (w.v === 'wire' || w.v === 'clean')) { mock.look = w.v; if (dark) mock.dark = true; }
+    else fail('@look is wire or clean, optionally followed by dark.');
+  } else if (at.v === 'accent') {
+    if (one && one.t === 'word' && ACCENT_NAMES.includes(one.v)) mock.accent = one.v;
+    else fail(`@accent is one of ${ACCENT_NAMES.join(', ')}.`);
+  } else if (at.v === 'dir') {
+    if (one && one.t === 'word' && (one.v === 'rtl' || one.v === 'ltr')) { if (one.v === 'rtl') mock.dir = 'rtl'; }
+    else fail('@dir is rtl or ltr.');
+  } else if (at.v === 'stamp') {
+    if (one && (one.t === 'label' || one.t === 'word') && one.v.length > 0 && one.v.length <= STAMP_MAX) mock.stamp = one.v;
+    else fail(`@stamp takes one label of at most ${STAMP_MAX} characters.`);
   } else if (at.v === 'title') {
     if (one && one.v.length > WM_LIMITS.label && (one.t === 'label' || one.t === 'word')) err(ctx, raw.line, one.col, 'limit_label', `A title may have at most ${WM_LIMITS.label} characters.`);
     else if (one && (one.t === 'label' || one.t === 'word')) mock.title = one.v;

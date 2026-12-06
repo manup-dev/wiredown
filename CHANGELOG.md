@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- `stat "Live PUE" "1.21" delta="-0.03" tone=good`: a number tile.
+- `tr "Cooling" "CDU approach" "BMS via edge"` rows inside a `table`: one label per cell, at most 12, under the `cols` header. `kindForm` names them `cell1` to `cell12` and `mockPatch` sets one with `labelIndex`.
+- `tone` on `card`, `item`, `tab`, `text`, `tr` and `stat`.
+- `bg=soft|accent` on `stack`, `row` and `grid` for page bands; on a screen's direct child the band reaches the frame's sides.
+- A variant can add content: lines indented under a `#id` patch are new elements, appended to a container or placed after a leaf.
+- Headers: `@look clean dark` (a dark plate with light ink), `@accent` with eight names, `@dir rtl` (mirrored layout) and `@stamp "Concept"` (a tag above every screen). `mockPatch` sets each of them.
+- `image type=3d|heatmap|plan|diagram` placeholders.
+- `unknown_icon` says when a loaded pack has the icon (add `@icons <pack>`) and names the pack route for bigger sets.
+- The HTML and OpenUI exports carry `tr` cells and `stat` tiles.
+- `PALETTE` gains a table with rows, a number tile and a logo row.
+- Old blocks draw byte for byte as before.
+
 ## 0.2.0 (2026-11-26)
 
 - Icons: 43 built-in icons (12 new, among them `shopping-cart`, `log-in`, `log-out`, `message-circle` and `check-circle`) and 14 aliases such as `gear`, `cart` and `close`. An unknown name lints as `unknown_icon` (a warning) and suggests the nearest name.

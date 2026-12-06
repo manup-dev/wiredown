@@ -18,7 +18,18 @@ function infoProblems(info) {
   return out;
 }
 
-// Unknown icons (with a nearby name if any), and each named pack that is not loaded, said once.
+// What to do about an unknown icon: name a loaded pack that has it, else a nearby built-in, else
+// the pack route (the bigger sets are packs a host loads).
+function iconHint(name, packs) {
+  const bare = name.slice(name.indexOf(':') + 1);
+  const pack = (packs || []).find((p) => Object.prototype.hasOwnProperty.call(p.icons, bare));
+  if (pack && !name.includes(':')) return `The ${pack.id} pack has it: add @icons ${pack.id}.`;
+  const near = nearestIcon(bare);
+  if (near) return `Did you mean "${near}"?`;
+  return 'Bigger icon sets (lucide, tabler, heroicons) draw when the host loads the pack and the block says @icons lucide. The icon list is at https://github.com/manup-dev/wiredown#icons';
+}
+
+// Unknown icons (with a hint), and each named pack that is not loaded, said once.
 function iconProblems(mock, packs) {
   const out = [];
   const ctx = iconContext(packs, mock.icons);
@@ -39,8 +50,7 @@ function iconProblems(mock, packs) {
     said.add(key);
     if (name.includes(':')) lack(name.split(':')[0], n);
     if (resolveIcon(name, 0, 0, 24, ctx)) continue;
-    const near = nearestIcon(name);
-    out.push({ ...wmError(n.line, n.col, 'unknown_icon', `No icon named "${String(name).slice(0, 40)}". It draws as a placeholder. ${near ? `Did you mean "${near}"?` : 'The icon list is at https://github.com/manup-dev/wiredown#icons'}`), severity: 'warning' });
+    out.push({ ...wmError(n.line, n.col, 'unknown_icon', `No icon named "${String(name).slice(0, 40)}". It draws as a placeholder. ${iconHint(name, packs)}`), severity: 'warning' });
   }
   return out;
 }

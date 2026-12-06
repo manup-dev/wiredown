@@ -14,10 +14,11 @@
 //   checkbox radio toggle -> one CheckBoxGroup | RadioGroup | SwitchGroup per run of siblings of that kind
 //   image                 -> Image(label) with no src; icon -> Icon (lucide name); avatar, badge -> Tag
 //   list, tabbar          -> ListBlock of ListItem(title, subtitle, …, action)
-//   table                 -> Table of Col(name, []) (no rows); tabs -> Tabs of TabItem(id, label, [])
+//   table                 -> Table of Col(name, cells of its tr rows); tabs -> Tabs of TabItem(id, label, [])
+//   stat                  -> TextContent "name value delta"
 //   navbar                -> CardHeader(label); with back or children, a row Stack with a Back Button
 // Lost on the way (no counterpart in the library): pad, w/h, grow, span, disabled, loading, selected, muted
-// on controls, item children, table children. A child a parent's slot refuses is wrapped in Buttons (all
+// on controls, item children, table children other than tr rows. A child a parent's slot refuses is wrapped in Buttons (all
 // buttons) or a root Stack. Gap px -> the nearest react-ui space token (dist/styles: 0 6 8 12 18 24 36 px).
 import { OPENUI_SCHEMA } from './openui-schema.js';
 import { hasComponent as has, slotOf, inline } from './openui-lit.js';
@@ -203,8 +204,11 @@ const map = table({
   table: (n) => {
     const cols = String(n.attrs.cols ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     if (!has('Table') || !has('Col')) return text(cols.join(', '));
-    return { component: 'Table', props: { columns: cols.map((c) => inline('Col', { label: c, data: [] })) } };
+    const rows = n.children.filter((c) => c.kind === 'tr');
+    return { component: 'Table', props: { columns: cols.map((c, i) => inline('Col', { label: c, data: rows.map((r) => r.labels[i] ?? '') })) } };
   },
+  stat: (n) => text([label(n), n.labels[1], n.attrs.delta].filter(Boolean).join(' '), null),
+  tr: (n) => text(n.labels.join(', ')),
   tabs: (n) => {
     if (!has('Tabs') || !has('TabItem')) return text(n.children.map((t) => label(t)).join(', '));
     return { component: 'Tabs', props: { items: n.children.map((t) => inline('TabItem', { value: t.id, trigger: label(t), content: [] })) } };

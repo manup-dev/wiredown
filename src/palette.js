@@ -1,6 +1,6 @@
 // PALETTE: what a person adds from an editor's insert menu, grouped, each with a sensible default.
 // Lines use a 2-space indent; mockPatch's add re-bases them to the block's own unit and depth.
-// Items and tabs are not listed: they live in a list, tabbar or tabs, which come with some, and
+// Items, tabs and table rows are not listed: they live in a list, tabbar, tabs or table, which come with some, and
 // a host duplicates one to add another.
 const item = (id, label, kind, ...lines) => Object.freeze({ id, label, kind, lines: Object.freeze(lines) });
 const group = (name, ...items) => Object.freeze({ group: name, items: Object.freeze(items) });
@@ -23,6 +23,7 @@ export const PALETTE = Object.freeze([
     item('toggle', 'Toggle', 'toggle', 'toggle "Setting"')),
   group('Media',
     item('image', 'Image', 'image', 'image "Image"'),
+    item('logos', 'Logo row', 'row', 'row gap=24 justify=center', '  image "Logo" type=logo w=96 h=40', '  image "Logo" type=logo w=96 h=40', '  image "Logo" type=logo w=96 h=40'),
     item('icon', 'Icon', 'icon', 'icon "star"'),
     item('avatar', 'Avatar', 'avatar', 'avatar "Ada Lovelace"'),
     item('badge', 'Badge', 'badge', 'badge "New"')),
@@ -36,6 +37,8 @@ export const PALETTE = Object.freeze([
   group('Data and navigation',
     item('list', 'List', 'list', 'list', '  item "First item"', '  item "Second item"', '  item "Third item"'),
     item('table', 'Table', 'table', 'table cols="Name, Status, Date" rows=3'),
+    item('table-rows', 'Table with rows', 'table', 'table cols="Name, Status"', '  tr "Pump 1" "Running"', '  tr "Pump 2" "Standby"'),
+    item('stat', 'Number tile', 'stat', 'stat "Visitors" "1,204" delta="+8%" tone=good'),
     item('tabs', 'Tabs', 'tabs', 'tabs', '  tab "First" selected', '  tab "Second"', '  tab "Third"'),
     item('navbar', 'Navigation bar', 'navbar', 'navbar "Title" back'),
     item('tabbar', 'Tab bar', 'tabbar', 'tabbar', '  item "Home" icon=home selected', '  item "Search" icon=search', '  item "Alerts" icon=bell', '  item "Profile" icon=user')),

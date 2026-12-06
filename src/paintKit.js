@@ -63,6 +63,16 @@ export function initials(text) {
   return words.map((w) => [...w][0] || '').join('').toUpperCase();
 }
 
+/**
+ * Fill and stroke for a framed element with an author tone: in clean a soft fill and a border
+ * in the tone; in wire the base fill and a full-ink border (tone tokens are ink there).
+ * Without a tone, the base paint unchanged.
+ */
+export function toneFrame(tone, ctx, base) {
+  if (!tone) return base;
+  return ctx.look.name === 'clean' ? { fill: `${tone}Soft`, stroke: tone } : { fill: base.fill, stroke: tone };
+}
+
 /** Stroke inset so a w-wide stroke stays inside its box. */
 export const inset = (b, sw) => ({ x: b.x + sw / 2, y: b.y + sw / 2, w: Math.max(0, b.w - sw), h: Math.max(0, b.h - sw) });
 

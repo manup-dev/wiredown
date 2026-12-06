@@ -27,6 +27,14 @@ export interface Mock {
   /** fit: `@device … fit`, a screen ends at its content (not with an overlay). */
   device: { name: string; w: number; h: number; fit?: true };
   look: 'wire' | 'clean';
+  /** `@look … dark`: a dark plate with light ink. */
+  dark?: true;
+  /** `@accent name`: the clean look's accent colour. */
+  accent?: 'blue' | 'cyan' | 'teal' | 'green' | 'amber' | 'red' | 'pink' | 'violet';
+  /** `@dir rtl`: boxes mirrored, text aligned to the end. */
+  dir?: 'rtl';
+  /** `@stamp "Concept"`: a tag drawn above every screen. */
+  stamp?: string;
   title: string | null;
   flow: string[] | null;
   screens: WmScreen[];
@@ -38,7 +46,9 @@ export function deriveIds(screen: WmScreen): void;
 export function slug(label: string): string;
 export interface KindSpec {
   name: string; group: string; children: 'none' | 'any' | readonly string[];
-  attrs: Readonly<Record<string, string>>; flags: readonly string[]; labels: 0 | 1 | 2;
+  attrs: Readonly<Record<string, string>>; flags: readonly string[];
+  /** How many labels the kind takes: 0 to 2, or 12 for a tr (one per cell). */
+  labels: number;
 }
 export const KINDS: Readonly<Record<string, KindSpec>>;
 
@@ -102,7 +112,7 @@ export function nearestIcon(name: string, names?: readonly string[]): string | n
 /** Note numbers 1, 2, … in source order across the block; a variant's copy keeps its source number. */
 export function numberNotes(mock: Mock): Map<WmNode, number>;
 export function paintScreen(layout: WmLayout, mock: Mock, screenIndex: number, blockIndex?: number): Op[];
-export function serializeScreen(ops: Op[], opts: { width: number; height: number; title: string; blockIndex: number; screenId: string; look: 'wire' | 'clean' }): string;
+export function serializeScreen(ops: Op[], opts: { width: number; height: number; title: string; blockIndex: number; screenId: string; look: 'wire' | 'clean'; dark?: boolean; accent?: string }): string;
 /** layoutScreen + paintScreen + serializeScreen for mock.screens[screenIndex]. */
 export function renderScreenSvg(mock: Mock, screenIndex: number, blockIndex?: number, icons?: readonly IconPack[]): string;
 
@@ -168,9 +178,9 @@ export type PatchPlace =
 export type PatchOp =
   /** Rewrites the element's line in canonical order. A derived id needs `pin: true` (write it first) or
    *  `pin: false` (let it follow the change; the result's `id` is the new one). `label: null` removes the
-   *  last label; `labelIndex: 1` is an item's second label. `kind` changes between leaf kinds with a label
+   *  last label; `labelIndex: 1` is an item's second label (a tr's cells go up to 11). `kind` changes between leaf kinds with a label
    *  (attributes and flags the new kind does not take are dropped). `link` is a screen id, 'back' or null. */
-  | { set: string; screen?: string; attrs?: Record<string, string | null>; flags?: Record<string, boolean>; label?: string | null; labelIndex?: 0 | 1; link?: string | null; kind?: string; pin?: boolean }
+  | { set: string; screen?: string; attrs?: Record<string, string | null>; flags?: Record<string, boolean>; label?: string | null; labelIndex?: number; link?: string | null; kind?: string; pin?: boolean }
   /** Removes the element's line and every deeper line under it. */
   | { remove: string; screen?: string }
   /** Moves the element's subtree (with comments directly above it), re-indented for its new depth. The
@@ -190,8 +200,8 @@ export type PatchOp =
   /** Moves a screen (with its variants) or a variant before or after another screen. */
   | { moveScreen: string; before: string }
   | { moveScreen: string; after: string }
-  /** Sets, adds (in header order) or (null) removes `@device`, `@look` or `@title`. */
-  | { header: 'device' | 'look' | 'title'; value: string | null }
+  /** Sets, adds (in header order) or (null) removes `@device`, `@look` (`clean dark`), `@accent`, `@dir`, `@title` or `@stamp`. */
+  | { header: 'device' | 'look' | 'accent' | 'dir' | 'title' | 'stamp'; value: string | null }
   /** Writes or updates the element's patch line inside the variant (null / false / hide: false remove). */
   | { variant: string; set: string; attrs?: Record<string, string | null>; flags?: Record<string, boolean>; hide?: boolean; pin?: boolean };
 export type PatchError = 'bad_op' | 'not_found' | 'in_define' | 'pin_first' | 'would_break' | 'invalid_body'
@@ -225,7 +235,8 @@ export interface TreeScreen { id: string; label: string; line: number | null; va
 export function mockTree(body: string, info?: string): { ok: true; screens: readonly TreeScreen[] } | { ok: false; errors: WmError[] };
 export interface KindForm {
   kind: string; group: string;
-  labels: { name: 'label' | 'detail'; type: 'string' | 'icon' }[];
+  /** label and detail; a tr's labels are cell1 to cell12. */
+  labels: { name: string; type: 'string' | 'icon' }[];
   flags: string[];
   /** The kind's own attributes first, then the box attributes (w h pad gap grow align justify span note). */
   attrs: { name: string; type: 'number' | 'size' | 'enum' | 'string' | 'icon'; options?: string[]; min?: number; max?: number }[];

@@ -106,6 +106,7 @@ export function checkPlacement(child, parentKind, ctx) {
   const spec = KINDS[parentKind];
   const bad = (child.kind === 'tab' && parentKind !== 'tabs')
     || (child.kind === 'item' && parentKind !== 'list' && parentKind !== 'tabbar')
+    || (child.kind === 'tr' && parentKind !== 'table')
     || (spec && Array.isArray(spec.children) && child.kind !== 'unknown' && !spec.children.includes(child.kind));
   if (bad) warn(ctx, child.line, child.col, 'bad_value', `${child.kind} does not belong inside ${parentKind}.`);
 }

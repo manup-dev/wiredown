@@ -3,9 +3,11 @@
 // data/navigation in paintData.js.
 import { FONT, LINE, OVERLAYS } from './sizes.js';
 import { lookOf } from './looks.js';
-import { num, label, textBlock, textWidth, topRounded, inset, xywh } from './paintKit.js';
+import { num, label, textBlock, textWidth, topRounded, inset, xywh, toneFrame } from './paintKit.js';
 import { CONTROL_PAINT } from './paintControls.js';
 import { DATA_PAINT } from './paintData.js';
+import { TABLE_PAINT } from './paintTable.js';
+import { toneOf } from './looks.js';
 
 const SCREEN_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const HEAD = new Set(['h1', 'h2', 'h3']);
@@ -72,10 +74,12 @@ function textKind(b, ctx) {
   const clean = ctx.look.name === 'clean';
   let tone = muted ? 'muted' : HEAD.has(k) ? 'ink' : 'strong';
   if (k === 'link' && !muted) tone = clean ? 'accent' : 'ink';
+  if (k === 'text' && clean && !muted && toneOf(n.attrs.tone)) tone = n.attrs.tone;
   const iconW = n.attrs.icon && !HEAD.has(k) ? 24 : 0;
   const lh = LINE[k];
   const size = FONT[k];
-  const align = n.attrs.align === 'center' || n.attrs.align === 'end' ? n.attrs.align : 'start';
+  let align = n.attrs.align === 'center' || n.attrs.align === 'end' ? n.attrs.align : 'start';
+  if (ctx.rtl) align = align === 'end' ? 'start' : align === 'start' ? 'end' : align;
   const lines = b.lines || [];
   if (iconW) ops.push({ op: 'icon', name: n.attrs.icon, x: b.x, y: b.y + lh / 2 - 8, size: 16, tone });
   ops.push(...textBlock(lines, { x: b.x + iconW, y: b.y, w: b.w - iconW, size, lh, weight: WEIGHT[k], tone, align }));
@@ -93,13 +97,14 @@ function textKind(b, ctx) {
 function header(b, ctx, top) {
   const n = b.node;
   const pad = num(n.attrs.pad, PADS[n.kind] || 0);
-  return textBlock(b.lines, { x: b.x + pad, y: top ?? b.y + pad, w: b.w - 2 * pad, size: 18, lh: LINE.h3, weight: 600, tone: 'ink' });
+  return textBlock(b.lines, { x: b.x + pad, y: top ?? b.y + pad, w: b.w - 2 * pad, size: 18, lh: LINE.h3, weight: 600, tone: 'ink', align: ctx.rtl ? 'end' : 'start' });
 }
 
 const FRAME_PAINT = {
   card(b, ctx) {
     const clean = ctx.look.name === 'clean';
-    return [{ op: 'rect', ...inset(b, 1), r: ctx.look.radius.card, fill: clean ? 'wash' : 'none', stroke: clean ? 'hair' : 'line' }]
+    const p = toneFrame(toneOf(b.node.attrs.tone), ctx, { fill: clean ? 'wash' : 'none', stroke: clean ? 'hair' : 'line' });
+    return [{ op: 'rect', ...inset(b, 1), r: ctx.look.radius.card, fill: p.fill, stroke: p.stroke }]
       .concat(header(b, ctx));
   },
   modal(b, ctx) {
@@ -145,11 +150,23 @@ const FRAME_PAINT = {
 };
 for (const k of ['h1', 'h2', 'h3', 'text', 'link']) FRAME_PAINT[k] = textKind;
 
+// A band behind a stack, row or grid. On a screen's direct child it bleeds to the frame's
+// sides (the content stays where layout put it); nested, it is a rounded panel.
+const BG = { soft: 'faint', accent: 'accentSoft' };
+function band(b, ctx, parent) {
+  const fill = own(BG, b.node.attrs.bg) ? BG[b.node.attrs.bg] : null;
+  if (!fill) return [];
+  if (parent && parent.kind === 'screen') return [{ op: 'rect', x: 0.5, y: b.y, w: Math.max(0, ctx.width - 1), h: b.h, fill }];
+  return [{ op: 'rect', ...xywh(b), r: ctx.look.radius.card, fill }];
+}
+for (const k of ['stack', 'row', 'grid']) FRAME_PAINT[k] = band;
+
 function paintOwn(b, ctx, parent) {
   const k = b.node.kind;
   if (own(FRAME_PAINT, k)) return FRAME_PAINT[k](b, ctx, parent);
   if (own(CONTROL_PAINT, k)) return CONTROL_PAINT[k](b, ctx, parent);
   if (own(DATA_PAINT, k)) return DATA_PAINT[k](b, ctx, parent);
+  if (own(TABLE_PAINT, k)) return TABLE_PAINT[k](b, ctx, parent);
   return [];
 }
 
@@ -190,11 +207,22 @@ function paintBox(b, ctx, parent, inLink, depth) {
   return [{ op: 'link', target, ops: [{ op: 'rect', ...xywh(b), fill: 'clear' }, g] }];
 }
 
+// @stamp: a tag in the band above the frame, at the left (the "Mock" label is at the right),
+// so it never covers the drawing.
+function stamp(text) {
+  const t = text.toUpperCase();
+  const w = textWidth(t, 10, 'bold') + 14;
+  return [
+    { op: 'rect', x: 0.5, y: -19.5, w, h: 16, r: 4, fill: 'warnSoft', stroke: 'warn' },
+    { op: 'text', x: 0.5 + w / 2, y: -8, text: t, size: 10, weight: 700, anchor: 'middle', tone: 'warn' },
+  ];
+}
+
 /** layout: layoutScreen output; returns the screen's ops (the frame is the serializer's). */
 export function paintScreen(layout, mock, screenIndex, blockIndex = 0) {
-  const look = lookOf(mock.look);
+  const look = lookOf(mock.look, mock);
   const ids = new Set((mock.screens || []).map((s) => s.id).filter((id) => typeof id === 'string' && SCREEN_ID.test(id)));
-  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width };
+  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl' };
   const root = layout.root;
   const flow = [];
   const over = [];
@@ -209,6 +237,7 @@ export function paintScreen(layout, mock, screenIndex, blockIndex = 0) {
   for (const c of over) ops.push(...paintBox(c, ctx, root.node, false, 1));
   const rootNote = ctx.notes.get(root.node);
   if (rootNote) ops.push(...noteBadge({ x: 12, y: 12, w: layout.width - 24, h: 0 }, rootNote, ctx));
+  if (typeof mock.stamp === 'string' && mock.stamp) ops.push(...stamp(mock.stamp));
   if (layout.fold) {
     const y = layout.fold;
     ops.push({ op: 'line', x1: 0, y1: y, x2: layout.width, y2: y, stroke: 'strong', dash: true });

@@ -8,6 +8,11 @@ const BOLD = new Set(['h1', 'h2', 'h3']);
 
 export const colsOf = (n) => (n.attrs.cols ? n.attrs.cols.split(',').map((s) => s.trim()).filter(Boolean) : []);
 
+// A stat: name (small), value (large), optional delta (small), inside a card's padding.
+export const STAT = { pad: 16, value: 28, valueLine: 36, gap: 4, min: 120 };
+const statHug = (n) => Math.max(STAT.min, Math.ceil(Math.max(textWidth(label(n), FONT.small), textWidth(n.labels[1] || '', STAT.value, 'bold'), textWidth(n.attrs.delta || '', FONT.small))) + 2 * STAT.pad + 2);
+const statH = (n) => 2 * STAT.pad + LINE.small + STAT.gap + STAT.valueLine + (n.attrs.delta ? LINE.small : 0);
+
 /** Natural (unwrapped) width. */
 export function leafHug(n) {
   const k = n.kind;
@@ -26,6 +31,8 @@ export function leafHug(n) {
   if (k === 'tab') return textWidth(t, FONT.text) + 24;
   if (k === 'navbar') return textWidth(t, 18, 'bold') + 32;
   if (k === 'table') return Math.max(1, colsOf(n).length) * 80;
+  if (k === 'tr') return Math.max(1, n.labels.length) * 80;
+  if (k === 'stat') return statHug(n);
   if (k === 'toast') return textWidth(t, FONT.text) + 32;
   if (k === 'spacer') return 0;
   if (k === 'divider') return 0;
@@ -95,6 +102,8 @@ export function leafSize(n, w) {
     const rows = num(n.attrs.rows, 3);
     return { h: (1 + rows) * S.tableRow, lines: colsOf(n) };
   }
+  if (k === 'tr') return { h: S.tableRow, lines: n.labels.slice() };
+  if (k === 'stat') return { h: statH(n), lines: [t, n.labels[1] || '', n.attrs.delta || ''] };
   if (k === 'toast') {
     const lines = wrapText(t, FONT.text, w - 32);
     return { h: Math.max(S.toast, lines.length * LINE.text + 22), lines };

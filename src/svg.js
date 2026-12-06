@@ -1,7 +1,7 @@
 // Ops → one <svg> string. The ONLY place markup is written: every attribute value and every
 // text is escaped here, tags and attribute names are constants, colours come only from look tokens.
 import { escapeXml as esc, px } from './escape.js';
-import { lookOf, fillToken, strokeToken } from './looks.js';
+import { lookOf, fillToken, strokeToken, DARK } from './looks.js';
 import { resolveIcon } from './packs.js';
 
 export const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -124,9 +124,9 @@ function opsEl(ops, look, ctx, depth) {
   return out;
 }
 
-/** opts: { width, height, title, blockIndex, screenId, look, icons } (icons: an iconContext). */
+/** opts: { width, height, title, blockIndex, screenId, look, dark, accent, icons } (icons: an iconContext). */
 export function serializeScreen(ops, opts = {}) {
-  const look = lookOf(opts.look);
+  const look = lookOf(opts.look, opts);
   const W = Math.max(1, Math.min(100000, Number(opts.width) || 390));
   const H = Math.max(1, Math.min(1000000, Number(opts.height) || 844));
   const bi = Number(opts.blockIndex);
@@ -134,10 +134,12 @@ export function serializeScreen(ops, opts = {}) {
   const title = String(opts.title || opts.screenId || 'Screen');
   const r = W < 600 ? look.radius.frameSmall : look.radius.frameLarge;
   const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${px(-1)} ${px(-TOP)} ${px(W + 2)} ${px(H + TOP + 1)}"` +
-    ` width="${px(W + 2)}" style="${ROOT_STYLE}" role="img" aria-label="${esc(title)}" font-family="${esc(FONT_FAMILY)}">`;
+    ` width="${px(W + 2)}" style="${ROOT_STYLE}"${look.dark ? ` color="${DARK.ink}"` : ''} role="img" aria-label="${esc(title)}" font-family="${esc(FONT_FAMILY)}">`;
+  // dark: one plate under everything, the band above the frame included
+  const plate = look.dark ? `<rect x="${px(-1)}" y="${px(-TOP)}" width="${px(W + 2)}" height="${px(H + TOP + 1)}" fill="${DARK.plate}"/>` : '';
   const frame = `<rect x=".5" y=".5" width="${px(W - 1)}" height="${px(H - 1)}" rx="${px(r)}"` +
     `${paintAttrs(look, look.name === 'clean' ? 'wash' : 'none', 'line', 1, true)}/>` +
     `<text x="${px(W - 4)}" y="${px(-8)}" font-size="11" font-weight="600" text-anchor="end" letter-spacing=".6"` +
     `${paintAttrs(look, 'muted', null)}>Mock</text>`;
-  return head + `<title>${esc(title)}</title>` + frame + opsEl(ops, look, { block, icons: opts.icons }, 0) + '</svg>';
+  return head + `<title>${esc(title)}</title>` + plate + frame + opsEl(ops, look, { block, icons: opts.icons }, 0) + '</svg>';
 }

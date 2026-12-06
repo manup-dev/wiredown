@@ -24,7 +24,7 @@ function badSet(op, node) {
   if (label !== undefined && label !== null && (typeof label !== 'string' || hasEol(label))) return 'A label is one line of text.';
   if (link !== undefined && link !== null && link !== 'back' && !isId(link)) return 'A link is a screen id, back, or null to remove it.';
   const at = op.labelIndex ?? 0;
-  if (at !== 0 && at !== 1) return 'labelIndex is 0 or 1.';
+  if (!Number.isInteger(at) || at < 0 || at > 11) return 'labelIndex is a whole number from 0 to 11.';
   const max = hasKind(node.kind) ? KINDS[node.kind].labels : 2;
   if (label !== undefined && at >= max) return max ? `A ${node.kind} has ${max === 1 ? 'one label' : `${max} labels`}.` : `A ${node.kind} has no label.`;
   if (typeof label === 'string' && at > node.labels.length) return 'Give it a first label before a second one.';

@@ -8,9 +8,9 @@ One block is one flow. Headers first, then `define`, `screen` and `variant` bloc
 
 | Part | Form |
 | --- | --- |
-| Headers | `@device phone\|tablet\|laptop\|desktop\|WxH [fit]`, `@look wire\|clean`, `@title "…"`, `@flow a b c`, `@icons lucide, tabler`, `@motion none\|slide\|fade\|push\|sheet\|zoom`, `@requires` |
+| Headers | `@device phone\|tablet\|laptop\|desktop\|WxH [fit]`, `@look wire\|clean [dark]`, `@accent blue\|cyan\|teal\|green\|amber\|red\|pink\|violet`, `@dir rtl\|ltr`, `@title "…"`, `@stamp "…"`, `@flow a b c`, `@icons lucide, tabler`, `@motion none\|slide\|fade\|push\|sheet\|zoom`, `@requires` |
 | Screen | `screen <id> "Label"` |
-| Variant | `variant <id> of <screen> "Label"`, then indented `#id attr=value flag hide` patches |
+| Variant | `variant <id> of <screen> "Label"`, then indented `#id attr=value flag hide` patches. Lines indented under a patch are new elements: appended to a container, or placed right after a leaf (`#form` then `  text "You're booked"`). They follow every usual rule (unique ids, links, limits) and are named in the variant (`locateElement`, `elementAtLine`); a hidden element takes none |
 | Define | `define <name> <param>…`, body uses `$param`; use it like a kind |
 | Link | `-> screenId` or `-> back` |
 | Note | `note="…"` on any element, numbered in source order |
@@ -20,13 +20,20 @@ One block is one flow. Headers first, then `define`, `screen` and `variant` bloc
 | Text | `h1 h2 h3 text link` |
 | Controls | `button input textarea select checkbox radio toggle` |
 | Media | `image icon avatar badge` |
-| Image options | `image "Hero" type=photo\|chart\|map\|video\|illustration\|logo\|avatar ratio=16:9\|4:3\|3:2\|1:1\|9:16\|21:9`. `type` picks the centre glyph, `ratio` sets the height from the width unless `h=` is given; that height is kept between 32 and 800, so a very wide image is shorter than its ratio in the SVG (the HTML export keeps the exact ratio). |
-| Data and navigation | `list item table tabs tab navbar tabbar` |
+| Image options | `image "Hero" type=photo\|chart\|map\|video\|illustration\|logo\|avatar\|3d\|heatmap\|plan\|diagram ratio=16:9\|4:3\|3:2\|1:1\|9:16\|21:9`. `type` picks the centre glyph, `ratio` sets the height from the width unless `h=` is given; that height is kept between 32 and 800, so a very wide image is shorter than its ratio in the SVG (the HTML export keeps the exact ratio). |
+| Data and navigation | `list item table tr stat tabs tab navbar tabbar` |
+| Table rows | `table cols="System, Signal"` holding `tr "Cooling" "CDU approach"` lines: one label per cell (at most 12), a header band from `cols`, and `rows=` ignored. A `tr` goes only in a table; more cells than columns is a warning |
+| Number tile | `stat "Live PUE" "1.21" delta="-0.03" tone=good icon=gauge`: the name small, the value large, the delta under it in the tone |
+| Tone | `tone=good\|bad\|warn\|info` on `card item tab text tr stat badge toast`. In `clean`: a soft fill and a border in the tone (card, stat), a tinted row with a bar (item, tr), the label in the tone (text, tab). In `wire`: a full-ink border or bar, no colour |
+| Bands | `bg=soft\|accent` on `stack row grid`. On a screen's direct child the band reaches the frame's sides (the content keeps the screen's padding; `screen x pad=0 gap=0` stacks bands edge to edge); nested, it is a rounded panel |
 | Flags | `primary disabled loading selected checked on muted back` (per kind, see `KINDS`) |
 | Icon names | `apple bell calendar card check check-circle chevron-down chevron-left chevron-right circle-alert circle-help clock copy download edit external-link eye-off file filter github google heart home image lock log-in log-out mail menu message-circle more plus search settings shopping-cart star trash trash-2 upload user users x x-circle` |
 | Icon aliases | `gear cog` (settings), `delete` (trash-2), `close` (x), `profile` (user), `cart` (shopping-cart), `notifications` (bell), `chat` (message-circle), `help` (circle-help), `warning` (circle-alert), `error` (x-circle), `success` (check-circle), `logout` (log-out), `login` (log-in). An unknown name draws a placeholder ring and lints as `unknown_icon` |
 | Icon packs | Bigger icon sets come as packs a host loads (`defineIconPack` from `wiredown/icons`, `opts.icons`; `wiredown-icons-lucide`, `-tabler`, `-heroicons`). `icon "tabler:brand-figma"` reads that pack for one name; the header `@icons lucide` (or `@icons lucide, tabler`, in order) makes bare names read those packs first, then the built-ins. Without the header, bare names are built-in only. A pack the host did not load lints as `icon_pack_missing` and the built-in icon of the same name is drawn if there is one |
-| Kind attributes | `placeholder type options error tone icon rows cols` |
+| Kind attributes | `placeholder type options error tone icon rows cols bg delta` |
+| Dark and accent | `@look clean dark` (or `wire dark`) draws a dark plate under the picture and light ink (the root `<svg>` gets one constant `color`). `@accent cyan` sets the clean look's accent as a plain colour, so it wins over a host's `--wm-accent`; wire ignores it |
+| Right to left | `@dir rtl` lays each screen out as usual, then mirrors every box: rows read right to left and sidebars swap sides. Body text and card titles align to the end. The inside of a control is not mirrored (a checkbox stays left of its label) |
+| Stamp | `@stamp "Concept"` (at most 16 characters) draws a tag above every screen, left of the frame, so reviewers know the values are made up |
 | Devices | `phone 390x844`, `tablet 820x1180`, `laptop 1280x800`, `desktop 1440x900`, or `WxH` (100 to 4000 each). Add `fit` (`@device phone fit`) to end each screen at its content (at least 240 px; a taller screen keeps the fold line at the device height). A screen with a `modal`, `sheet` or `toast` ignores `fit`, because overlays are placed against the device height |
 | Motion | In the prototype view, `@motion slide` sets how a screen is entered: `slide` and `push` from the right, `sheet` from the bottom, `fade`, `zoom` from 96%. A screen line can override it with `motion=sheet`, or `motion=none`. CSS only (`WIREDOWN_CSS` or `wiredown.css`); it runs where a screen becomes visible by `:target` or by the `wm-current` class a host sets, and is off under `prefers-reduced-motion`. Other views are unchanged |
 | Animated flow | `wiredown animate` and `renderFlowAnimation` (in `wiredown/export`) play the flow as one SVG file: each screen in turn, a tap on the element that leads on, the screen's motion between them, at most 24 steps. `@flow a b c` plays exactly those screens in that order (repeats kept, nothing else shown); without it the order follows the first link to a screen not yet shown, then the screen's variants, then the remaining screens in order. `flowPath` gives that order, `renderFlowFrame` one still frame |
@@ -44,7 +51,7 @@ Ids are `#lowercase-id` and unique in a block; elements without one get `kind-sl
 
 | Op | Does |
 | --- | --- |
-| `{ set: id, attrs?, flags?, label?, labelIndex?, link?, kind?, pin? }` | Rewrites the element's line in the order `kind labels flags k=v #id -> link note=`, keeping its indent and comment. `label: null` removes the last label; `labelIndex: 1` is an `item`'s second label; `link` is a screen id, `back` or null; `kind` changes between kinds that take a label and no children, dropping attributes and flags the new kind does not take. A derived id needs `pin: true` (write it first) or `pin: false` (let it follow the change) |
+| `{ set: id, attrs?, flags?, label?, labelIndex?, link?, kind?, pin? }` | Rewrites the element's line in the order `kind labels flags k=v #id -> link note=`, keeping its indent and comment. `label: null` removes the last label; `labelIndex: 1` is an `item`'s second label (a `tr` cell goes up to 11); `link` is a screen id, `back` or null; `kind` changes between kinds that take a label and no children, dropping attributes and flags the new kind does not take. A derived id needs `pin: true` (write it first) or `pin: false` (let it follow the change) |
 | `{ remove: id }` | Removes the line and every deeper line under it |
 | `{ move: id, before \| after \| into: target, at?: 'start' \| 'end' }` | Moves the subtree (and the comments directly above it), re-indented for its new depth, across screens too. Refused when the target is inside it (`bad_move`) or cannot hold it (`cannot_hold`) |
 | `{ duplicate: id }` | Copies the subtree right after itself, without its explicit ids |
@@ -53,7 +60,7 @@ Ids are `#lowercase-id` and unique in a block; elements without one get `kind-sl
 | `{ renameScreen: id, label }` | Sets, replaces or (null) removes a screen's or variant's label |
 | `{ removeScreen: id, unlink? }` | Removes a screen with its variants, or one variant; refused for the last screen (`last_screen`) and while links point to it (`dangling_link`) unless `unlink: true` removes them |
 | `{ moveScreen: id, before \| after: screenId }` | Moves a screen with its variants, or a variant |
-| `{ header: 'device' \| 'look' \| 'title', value }` | Sets, adds in header order, or (null) removes the header line |
+| `{ header: 'device' \| 'look' \| 'accent' \| 'dir' \| 'title' \| 'stamp', value }` | Sets, adds in header order, or (null) removes the header line (`look` takes `clean dark`) |
 | `{ variant, set: id, attrs?, flags?, hide?, pin? }` | Writes or updates the element's patch line in that variant; an emptied patch line is removed |
 
 Attribute and flag names must be lowercase words and values one line; anything the element's kind does not take is refused. Ids derived from labels repeat across screens, so element ops take an optional `screen` (and `toScreen` on `move`, `screen` inside an `add` position) to say which screen is meant; without it the first match wins, and a move's target is looked for in the moved element's own screen first.

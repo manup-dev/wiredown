@@ -25,7 +25,7 @@ export function kindForm(kind) {
   const own = names.filter((n) => !BOX.includes(n));
   const box = BOX.filter((n) => names.includes(n));
   const labels = [];
-  for (let i = 0; i < k.labels; i++) labels.push({ name: LABEL_NAMES[i], type: kind === 'icon' && i === 0 ? 'icon' : 'string' });
+  for (let i = 0; i < k.labels; i++) labels.push({ name: k.labels > 2 ? `cell${i + 1}` : LABEL_NAMES[i], type: kind === 'icon' && i === 0 ? 'icon' : 'string' });
   return {
     kind, group: k.group, labels, flags: [...k.flags],
     attrs: [...own, ...box].map((n) => attr(n, k.attrs[n])),

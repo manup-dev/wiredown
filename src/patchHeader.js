@@ -1,13 +1,17 @@
-// mockPatch header and variant ops: set, add or remove an @device / @look / @title line, and write
+// mockPatch header and variant ops: set, add or remove an @device / @look / @accent / @dir / @title /
+// @stamp line, and write
 // or update one element's patch line inside a variant block.
 import { lexLine } from './lex.js';
+import { ACCENT_NAMES } from './looks.js';
+import { STAMP_MAX } from './headers.js';
 import { walk } from './ids.js';
 import { rewriteLine, rewritePatchLine, commentStart } from './patchLine.js';
 import {
   fail, hasEol, blank, isComment, bare, quote, indentOf, unitOf, eolOf, spanEnd, insertLines, removeLines, badParts,
 } from './patchKit.js';
 
-const ORDER = ['device', 'look', 'title', 'flow', 'requires'];
+const ORDER = ['device', 'look', 'accent', 'dir', 'title', 'stamp', 'flow', 'requires'];
+const NAMES = ['device', 'look', 'accent', 'dir', 'title', 'stamp'];
 const crOf = (l) => (l.endsWith('\r') ? '\r' : '');
 const pickNone = { pick: { id: null } };
 
@@ -23,15 +27,19 @@ function plainWords(v) {
 function headerText(name, value) {
   if (hasEol(value) || value.length > 200) return fail('bad_op', 'A header value is one line of text.');
   if (name === 'title') return `@title ${quote(value)}`;
+  if (name === 'stamp') return value.length && value.length <= STAMP_MAX ? `@stamp ${quote(value)}` : fail('bad_op', `A stamp is 1 to ${STAMP_MAX} characters.`);
   const words = plainWords(value);
-  if (!words || !words.length) return fail('bad_op', name === 'look' ? 'look is wire or clean.' : 'A device is phone, tablet, laptop, desktop or WxH, optionally followed by fit.');
-  if (name === 'look' && (words.length !== 1 || (words[0] !== 'wire' && words[0] !== 'clean'))) return fail('bad_op', 'look is wire or clean.');
+  const lookOk = words && (words[0] === 'wire' || words[0] === 'clean') && (words.length === 1 || (words.length === 2 && words[1] === 'dark'));
+  if (name === 'look' && !lookOk) return fail('bad_op', 'look is wire or clean, optionally followed by dark.');
+  if (name === 'accent' && !(words && words.length === 1 && ACCENT_NAMES.includes(words[0]))) return fail('bad_op', `accent is one of ${ACCENT_NAMES.join(', ')}.`);
+  if (name === 'dir' && !(words && words.length === 1 && (words[0] === 'rtl' || words[0] === 'ltr'))) return fail('bad_op', 'dir is rtl or ltr.');
+  if (!words || !words.length) return fail('bad_op', 'A device is phone, tablet, laptop, desktop or WxH, optionally followed by fit.');
   return `@${name} ${words.join(' ')}`;
 }
 
 export function headerOp(lines, mock, op) {
   const name = op.header;
-  if (name !== 'device' && name !== 'look' && name !== 'title') return fail('bad_op', 'header is device, look or title.');
+  if (!NAMES.includes(name)) return fail('bad_op', `header is ${NAMES.join(', ')}.`);
   if (op.value !== null && typeof op.value !== 'string') return fail('bad_op', 'A header value is text, or null to remove it.');
   const text = op.value === null ? null : headerText(name, op.value);
   if (text && text.ok === false) return text;

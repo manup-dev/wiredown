@@ -94,7 +94,7 @@ test('every PALETTE item adds into a screen and lints clean', () => {
       assert.equal(crlf.ok, true, it.id);
     }
   }
-  for (const k of Object.keys(KINDS)) if (!['screen', 'item', 'tab'].includes(k)) assert.ok(kinds.has(k), `palette lacks ${k}`);
+  for (const k of Object.keys(KINDS)) if (!['screen', 'item', 'tab', 'tr'].includes(k)) assert.ok(kinds.has(k), `palette lacks ${k}`);
   assert.equal(Object.isFrozen(PALETTE) && Object.isFrozen(PALETTE[0].items[0].lines), true);
 });
 

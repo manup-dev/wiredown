@@ -39,6 +39,6 @@ wiredown describes UI screens as text inside a markdown fence tagged `wiredown`.
 - Labels are in double quotes. Escape `\"` and `\\`.
 - `-> id` must name a screen in the same block, or `back`. Anything else is a `dangling_link` error.
 - Give an explicit `#id` to every element you will link to, patch in a variant or refer to later.
-- Show states (error, loading, empty, success) as `variant` blocks of a screen, not as copies of it.
+- Show states (error, loading, empty, success) as `variant` blocks of a screen, not as copies of it. A variant can add elements: indent them under a patch line.
 - Keep labels short and real: the words a person would read on the screen.
 - To change one element later, edit only its line.

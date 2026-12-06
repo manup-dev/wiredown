@@ -37,7 +37,7 @@ screen reset "Reset password"
     button "Send link" primary w=fill
 ```
 
-One block is one flow: screens, variants of a screen, the links between them and numbered notes. The picture above is the `login` screen, made by `wiredown render`. The same block also draws the `login-error` variant beside it and the `reset` screen. Headers pick the device (`@device phone`, or `@device phone fit` to end each screen at its content) and the look (`@look wire` or `@look clean`). The whole language is in [docs/language.md](docs/language.md).
+One block is one flow: screens, variants of a screen, the links between them and numbered notes. The picture above is the `login` screen, made by `wiredown render`. The same block also draws the `login-error` variant beside it and the `reset` screen. Headers pick the device (`@device phone`, or `@device phone fit` to end each screen at its content) and the look (`@look wire` or `@look clean`, with `dark` after it for a dark look); `@accent cyan`, `@dir rtl` and `@stamp "Concept"` are optional. The whole language is in [docs/language.md](docs/language.md).
 
 This page describes version 0.2.0 (see [CHANGELOG.md](CHANGELOG.md)). wiredown was first called wiremark; fences tagged `wiremark` (or `screens`) still draw.
 

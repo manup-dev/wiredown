@@ -9,7 +9,7 @@ const ATTRS = new Set([
   'xmlns', 'viewBox', 'width', 'height', 'role', 'aria-label', 'font-family', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
   'cx', 'cy', 'r', 'rx', 'ry', 'd', 'points', 'fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width',
   'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'font-size', 'font-weight', 'text-anchor', 'dy',
-  'opacity', 'style', 'href', 'data-wm-el', 'letter-spacing',
+  'opacity', 'style', 'href', 'data-wm-el', 'letter-spacing', 'color',
 ]);
 // Approved style parts, one or two joined by ';' (a fill part, then a stroke part).
 const STYLE = /^(fill:var\(--wm-(accent,#[0-9a-f]{6}|bg,Canvas)\)|stroke:var\(--wm-accent,#[0-9a-f]{6}\)|fill:var\(--wm-(accent,#[0-9a-f]{6}|bg,Canvas)\);stroke:var\(--wm-accent,#[0-9a-f]{6}\))$/;
@@ -43,6 +43,7 @@ function assertSafe(svg, what) {
       if (name === 'id') assert.match(value, /^wm-[a-z0-9-]+$/, msg('id'));
       if (name === 'style' && tag[1] === 'svg') assert.equal(value, ROOT_STYLE, msg('root svg style'));
       else if (name === 'style') assert.match(value, STYLE, msg('style'));
+      if (name === 'color') assert.ok(tag[1] === 'svg' && value === '#e9ecef', msg('color only on the root, the dark ink'));
       if (name === 'fill' || name === 'stroke') assert.match(value, /^(none|currentColor|#[0-9a-f]{3}|#[0-9a-f]{6})$/, msg(name));
       if (!AUTHOR_VALUES.has(name)) {
         assert.ok(!/javascript:|url\(|expression\(/i.test(value), msg(`value of ${name}`));
@@ -67,8 +68,10 @@ function renderAll(src, info) {
   if (!r.ok) return [];
   const out = [];
   for (const look of ['wire', 'clean']) {
-    r.mock.look = look;
-    for (let i = 0; i < r.mock.screens.length; i++) out.push(renderScreenSvg(r.mock, i, 0));
+    for (const extra of [{}, { dark: true, accent: 'cyan', dir: 'rtl' }]) {
+      Object.assign(r.mock, { look, dark: undefined, accent: undefined, dir: undefined }, extra);
+      for (let i = 0; i < r.mock.screens.length; i++) out.push(renderScreenSvg(r.mock, i, 0));
+    }
   }
   return out;
 }
@@ -101,8 +104,10 @@ const LABELS = [
 function hostileBlock(label) {
   const L = q(label);
   const M = label.length > 100 ? '"m"' : L;
+  const S = label.length > 0 && label.length <= 16 ? L : '"s"';
   return [
     `@title ${L}`,
+    `@stamp ${S}`,
     `screen a ${L}`,
     `  navbar ${L} back -> b`,
     `  card ${L} note=${M}`,
@@ -127,9 +132,19 @@ function hostileBlock(label) {
     `  list`,
     `    item ${L} ${M} -> b`,
     `  table cols=${L} rows=2`,
+    `  table cols=${M} #rows`,
+    `    tr ${L} ${M} tone=warn`,
+    `  stack bg=soft`,
+    `    stat ${L} ${M} delta=${M} tone=good icon=${M}`,
+    `    card ${L} tone=bad`,
+    `    image ${L} type=3d`,
     `  toast ${L}`,
     `screen b ${L}`,
     `  text ${L}`,
+    `  table cols="A" #rows-b`,
+    `variant c of b ${L}`,
+    `  #rows-b`,
+    `    tr ${L}`,
   ].join('\n');
 }
 

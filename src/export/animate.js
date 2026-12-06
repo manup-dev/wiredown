@@ -6,7 +6,7 @@
 // renderFlowFrame draws the same geometry at one moment, with no <style>, for GIF encoders.
 import { parseMock } from '../parse.js';
 import { renderScreenSvg } from '../screen.js';
-import { layoutScreen } from '../layout.js';
+import { screenLayout } from '../mirror.js';
 import { escapeXml as esc } from '../escape.js';
 import { textWidth } from '../measure.js';
 import { ACCENT } from '../looks.js';
@@ -123,7 +123,7 @@ function build(body, info, o) {
     if (!svg) return { error: errorSvg([{ line: 0, message: MSG.failed }], o) };
     bytes += utf8Len(svg);
     if (bytes > MAX_ANIMATION_BYTES) return { error: errorSvg([{ line: 0, message: TOO_LARGE }], o) };
-    const lay = layoutScreen(screen, mock.device);
+    const lay = screenLayout(mock, screen);
     const motion = (screen.root && screen.root.attrs && screen.root.attrs.motion) || mock.motion || 'fade';
     drawn.push({ st, screen, svg, lay, motion, w: lay.width + 2, h: lay.height + TOP + 1 });
   }

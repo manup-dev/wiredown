@@ -1,7 +1,7 @@
 // parseMock: indent tree, headers, screens, variants, defines, then ids and link checks.
 import { WM_LIMITS, wmError } from './limits.js';
 import { lexLine, splitLines } from './lex.js';
-import { isId, deriveIds, findDuplicateIds } from './ids.js';
+import { isId, deriveIds, findDuplicateIds, walk } from './ids.js';
 import { makeCtx, err, warn } from './validate.js';
 import { declareDefine } from './define.js';
 import { newNode, buildNodes, buildChildren, fillNode } from './build.js';
@@ -154,6 +154,9 @@ function run(body, info) {
   }
   for (const d of findDuplicateIds(bases)) err(ctx, d.line, d.col, 'duplicate_id', `The id #${d.id} is used twice; ids must be unique.`);
   for (const s of bases) deriveIds(s);
+  // explicit ids so far, so a variant's added elements cannot reuse one
+  ctx.blockIds = new Set();
+  for (const s of bases) walk(s.root, (n) => { if (n.explicitId && n !== s.root) ctx.blockIds.add(n.id); });
   const byId = new Map();
   const all = new Set();
   for (const s of bases) {

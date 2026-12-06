@@ -6,6 +6,14 @@
 // CSS variable fallback so a host page can retheme it (never class-only paint: EPUB has no stylesheet).
 export const ACCENT = '#3b5bdb';
 const TONE_HEX = { good: '#2f9e44', bad: '#e03131', warn: '#e8590c', info: '#1c7ed6' };
+// @accent names (clean look only). Each keeps white text readable on a filled button.
+const ACCENTS = {
+  blue: '#3b5bdb', cyan: '#0c8599', teal: '#099268', green: '#2f9e44',
+  amber: '#e67700', red: '#e03131', pink: '#c2255c', violet: '#7048e8',
+};
+export const ACCENT_NAMES = Object.freeze(Object.keys(ACCENTS));
+// @look … dark: the plate under the whole picture and the ink (currentColor) on it.
+export const DARK = Object.freeze({ plate: '#1a1d23', ink: '#e9ecef' });
 
 const cc = (op) => (op === undefined ? 'fill="currentColor"' : `fill="currentColor" fill-opacity="${op}"`);
 const sc = (op) => (op === undefined ? 'stroke="currentColor"' : `stroke="currentColor" stroke-opacity="${op}"`);
@@ -77,7 +85,33 @@ export const LOOKS = Object.freeze({ wire: WIRE, clean: CLEAN });
 export const TONES = Object.freeze(['good', 'bad', 'warn', 'info']);
 
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
-export const lookOf = (name) => (name === 'clean' ? CLEAN : WIRE);
+const variants = new Map();
+
+/**
+ * The look for a block. mods: { dark, accent } from the headers. A named accent replaces the
+ * accent tokens with a plain colour (the author's choice wins over a host's --wm-accent); dark
+ * makes the opaque surface the dark plate. Variants are built once and kept.
+ */
+export function lookOf(name, mods) {
+  const base = name === 'clean' ? CLEAN : WIRE;
+  const dark = !!mods && mods.dark === true;
+  const accent = base === CLEAN && mods && own(ACCENTS, mods.accent) ? mods.accent : null;
+  if (!dark && !accent) return base;
+  const key = `${base.name}|${dark}|${accent}`;
+  let look = variants.get(key);
+  if (look) return look;
+  const fill = { ...base.fill };
+  const stroke = { ...base.stroke };
+  if (accent) {
+    const hex = ACCENTS[accent];
+    Object.assign(fill, { accent: hexFill(hex), accentSoft: hexFill(hex, '.12') });
+    stroke.accent = t(`stroke="${hex}"`);
+  }
+  if (dark) fill.surface = t(`fill="${DARK.plate}"`);
+  look = Object.freeze({ ...base, fill, stroke, dark });
+  variants.set(key, look);
+  return look;
+}
 export const fillToken = (look, k) => (own(look.fill, k) ? look.fill[k] : null);
 export const strokeToken = (look, k) => (own(look.stroke, k) ? look.stroke[k] : null);
 /** A tone attr from author text becomes a token only when it is one of the four. */

@@ -51,7 +51,7 @@ export function rewriteLine(text, patch) {
   let kind = head.v;
   if (patch.pin) id = patch.pin;
   if (patch.link !== undefined) link = patch.link;
-  const at = patch.labelIndex === 1 ? 1 : 0;
+  const at = Number.isInteger(patch.labelIndex) && patch.labelIndex > 0 ? patch.labelIndex : 0;
   if (typeof patch.label === 'string') labels[at] = patch.label;
   else if (patch.label === null) labels.splice(at, 1);
   for (const [k, v] of Object.entries(patch.attrs || {})) {

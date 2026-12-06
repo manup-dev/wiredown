@@ -13,6 +13,6 @@ wiredown describes UI screens as text in a markdown fence tagged `wiredown` (`wi
 - Indent children by 2 or 4 spaces, one step per level, spaces only. Labels are in double quotes.
 - `-> id` must name a screen in the same block (or `back`).
 - Give an explicit `#id` to any element you link to, patch or refer to later.
-- Show states as `variant <id> of <screen> "Label"` with indented patch lines such as `#password error="Wrong password"`.
+- Show states as `variant <id> of <screen> "Label"` with indented patch lines such as `#password error="Wrong password"`. Lines indented under a patch line add elements to that element (a success message, say).
 - After writing or changing a block, check it with the `lint_wiredown` MCP tool or `npx wiredown lint <file>`, and fix every error.
 - `wiredown_link` returns a playground link that draws the block; `npx wiredown link <file>` prints the same link.

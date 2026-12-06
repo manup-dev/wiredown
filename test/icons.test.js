@@ -70,3 +70,11 @@ test('docs/language.md lists exactly the icon names and aliases', () => {
   const listed = [...aliasRow.split('. An unknown')[0].matchAll(/`([a-z-]+(?: [a-z-]+)*)` \(/g)].flatMap((m) => m[1].split(' ')).sort();
   assert.deepEqual(listed, Object.keys(ICON_ALIASES).sort());
 });
+test('unknown_icon names the pack route, or a loaded pack that has the icon', async () => {
+  const { defineIconPack } = await import('../src/packs-define.js');
+  const r = lintMock('screen a\n  icon "thermometer"');
+  assert.match(r[0].message, /@icons lucide/);
+  const pack = defineIconPack({ id: 'demo', name: 'Demo', version: '1', icons: { thermometer: 'M12 2v14' } });
+  const hit = lintMock('screen a\n  icon "thermometer"', '', { icons: [pack] });
+  assert.match(hit[0].message, /The demo pack has it: add @icons demo\.$/);
+});
