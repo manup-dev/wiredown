@@ -14,6 +14,8 @@
 - `PALETTE` gains a table with rows, a number tile and a logo row.
 - Kits: element kinds a host adds. `defineKit` and `kitContract` from the new `wiredown/kits` subpath, `isKit` and `kitsKey` in the core, the `kits` option on the renderers, lint, markdown-it and the browser `render`, the `@use` header, `--kits <module>` on the command line and in the MCP server (whose grammar tool lists the loaded kinds). A kit the host did not load lints as `kit_missing` and draws placeholders.
 - `wiredown-kit-charts`: `chart` with `type=line|area|bar|spark|heat`, `data`, `band`, `cols` and `unit`.
+- `wiredown-kit-plant`: `symbol` (12 equipment types, `state=run|standby|alarm|off`, `value`), and `pipe` and `wire` joining two elements by id (`from`, `to`, `tone`, `flow`, `dashed`).
+- Kits may type an attribute `ref` (another element on the screen; `dangling_ref` when missing, its box in paint) and put a kind on the `under` layer (on a screen, no space, drawn beneath).
 - Old blocks draw byte for byte as before.
 
 ## 0.2.0 (2026-11-26)

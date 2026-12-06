@@ -42,6 +42,8 @@ export function leafHug(n, kit) {
   if (k === 'toast') return textWidth(t, FONT.text) + 32;
   if (k === 'spacer') return 0;
   if (k === 'divider') return 0;
+  // a kit element whose kit is not loaded shows `kind: label` (kits.js placeholder)
+  if (n.kit) return textWidth(t ? `${n.typed}: ${t}` : n.typed || '', FONT.small, 'bold') + 26;
   return textWidth(t || n.typed || '', FONT.text) + 24;
 }
 

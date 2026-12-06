@@ -50,8 +50,15 @@ clean, and a one-ink ramp otherwise.
 Core gzip 66,912 to 69,667 (the 0.3 allowance is now 7,000). The core contract is unchanged; a kit's
 kinds are added only where it is loaded (`kitContract`, `wiredown contract --kits`, the MCP grammar).
 
-## Next
+## Phase 3: the plant kit
 
-Phase 3, the plant kit: `symbol` (pump, valve, tank, chiller, fan, generator, ups, battery, breaker,
-rack) and `pipe` / `wire` between elements, which needs a lookup of other elements' boxes in the
-paint context.
+`symbol` (12 types, four states written out under the name) and `pipe` / `wire` joining two elements.
+It needed two general kit features, both small:
+
+- **`ref` attributes**: the value is another element's id on the same screen. Lint warns
+  `dangling_ref`; paint gets `boxOf(id)`, built from the laid-out screen.
+- **The `under` layer**: a kind written directly on a screen takes no space (`flowKids` skips it),
+  gets the whole screen as its box and is laid out first, so it paints beneath the rest.
+
+Routes leave the side facing the target and bend close to it, so the upright run tends to fall in
+the gap before the target. Labels sit beside the longest run, fitted to it, never over the line.

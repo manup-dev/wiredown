@@ -2,6 +2,7 @@
 import { longestWord, wrapText } from './measure.js';
 import { leafHug, leafMin, leafSize, colsOf } from './leaf.js';
 import { LINE, FILL_KINDS, OVERLAYS, S } from './sizes.js';
+import { isUnder } from './kits.js';
 
 const num = (v, d) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 const FRAME_HEADER = new Set(['card', 'modal', 'sheet']);
@@ -14,7 +15,8 @@ const MIN_H = { navbar: S.navbar, tabbar: S.tabbar, item: S.item, toast: S.toast
 // How a container lays its children out: 'grid', 'row' or 'col'.
 export const axisOf = (kind) => (kind === 'grid' ? 'grid' : ROWS.has(kind) ? 'row' : 'col');
 export const isContainer = (n) => ALWAYS.has(n.kind) || (WITH_KIDS.has(n.kind) && n.children.length > 0);
-export const flowKids = (n) => (n.kind === 'screen' ? n.children.filter((c) => !OVERLAYS.has(c.kind)) : n.children);
+// A screen's children that take space: not overlays, and not kit elements of the `under` layer.
+export const flowKids = (n, ctx) => (n.kind === 'screen' ? n.children.filter((c) => !OVERLAYS.has(c.kind) && !(ctx && isUnder(c, ctx.kit))) : n.children);
 
 function spec(n) {
   const dir = axisOf(n.kind);
@@ -34,7 +36,7 @@ export function hugW(n, ctx) {
   let v = ctx.hug.get(n);
   if (v !== undefined) return v;
   const sp = spec(n);
-  const kids = flowKids(n);
+  const kids = flowKids(n, ctx);
   const ws = kids.map((c) => wNum(c) ?? hugW(c, ctx));
   const gaps = Math.max(0, kids.length - 1) * sp.gap;
   let inner = 0;
@@ -56,7 +58,7 @@ export function minW(n, ctx) {
   let v = ctx.min.get(n);
   if (v !== undefined) return v;
   const sp = spec(n);
-  const kids = flowKids(n);
+  const kids = flowKids(n, ctx);
   const ws = kids.map((c) => wNum(c) ?? minW(c, ctx));
   let inner;
   if (sp.dir === 'row') inner = ws.reduce((a, b) => a + b, 0) + Math.max(0, kids.length - 1) * sp.gap;
@@ -112,7 +114,7 @@ function planCol(n, w, hForce, sp, ctx) {
   const iw = Math.max(0, w - 2 * sp.pad);
   const align = n.attrs.align;
   const head = headerOf(n, iw);
-  const kids = flowKids(n);
+  const kids = flowKids(n, ctx);
   const cws = kids.map((c) => colW(c, align, iw, ctx));
   const fixed = kids.map((c) => hNum(c));
   const weight = kids.map((c) => (c.attrs.h === 'fill' ? grow(c) || 1 : grow(c) || (c.kind === 'spacer' && fixed[kids.indexOf(c)] === null ? 1 : 0)));
@@ -138,7 +140,7 @@ function planCol(n, w, hForce, sp, ctx) {
 
 function planRow(n, w, hForce, sp, ctx) {
   const iw = Math.max(0, w - 2 * sp.pad);
-  const kids = flowKids(n);
+  const kids = flowKids(n, ctx);
   const gaps = Math.max(0, kids.length - 1) * sp.gap;
   const ws = [];
   const weight = [];
@@ -198,7 +200,7 @@ function planGrid(n, w, hForce, sp, ctx) {
   let col = 0;
   let y = sp.pad + head.h;
   let rowH = 0;
-  for (const c of flowKids(n)) {
+  for (const c of flowKids(n, ctx)) {
     const span = Math.min(cols, Math.max(1, Math.round(num(c.attrs.span, 1))));
     if (col + span > cols) { y += rowH + sp.gap; col = 0; rowH = 0; }
     const cw = span * track + (span - 1) * sp.gap;

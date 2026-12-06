@@ -117,6 +117,8 @@ export interface KitPaintApi {
   /** A tone attribute's token, or null. */
   tone(value: unknown): 'good' | 'bad' | 'warn' | 'info' | null;
   FONT: Readonly<Record<string, number>>; LINE: Readonly<Record<string, number>>;
+  /** Another element's box on this screen (a `ref` attribute's target), or null. */
+  boxOf(id: string): { x: number; y: number; w: number; h: number } | null;
 }
 /** What a kit sees of one element: copies of its labels, attributes and flags. */
 export interface KitElement { kind: string; id: string; labels: string[]; attrs: Record<string, string>; flags: string[] }
@@ -131,6 +133,8 @@ export interface KitKind {
   paint(el: KitElement, api: KitPaintApi): Op[];
   /** One sentence for the agent contract. */
   readonly contract?: string;
+  /** 'under': directly on a screen, no space, the whole screen as its box, painted beneath the rest. */
+  readonly layer?: 'under';
 }
 /** A kit made by `defineKit` from `wiredown/kits`: frozen and branded. Pass kits as `opts.kits`; a block's `@use id` header names the ones it needs. */
 export interface Kit { readonly id: string; readonly name: string; readonly version: string; readonly license?: string; readonly url?: string; readonly kinds: Readonly<Record<string, KitKind>> }

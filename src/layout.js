@@ -5,6 +5,7 @@
 // against the device height, so the frame keeps it.
 import { leafSize } from './leaf.js';
 import { isContainer, plan, newCtx, hugW, naturalH } from './plan.js';
+import { isUnder } from './kits.js';
 import { OVERLAYS, S } from './sizes.js';
 
 const r2 = (v) => Math.max(0, Math.round(v * 2) / 2);
@@ -47,6 +48,8 @@ export function layoutScreen(screen, device, kit = null) {
   const fit = device.fit === true && !root.children.some((c) => OVERLAYS.has(c.kind));
   const height = content > device.h ? content : fit ? Math.min(device.h, Math.max(FIT_MIN, content)) : device.h;
   const top = box(root, 0, 0, device.w, height, ctx);
+  // under-layer kit elements get the whole screen and come first, so they paint beneath the rest
+  top.children.unshift(...root.children.filter((c) => isUnder(c, kit)).map((c) => box(c, 0, 0, device.w, height, ctx)));
   for (const c of root.children) if (OVERLAYS.has(c.kind)) top.children.push(overlay(c, device.w, device.h, ctx));
   return { root: top, width: device.w, height, fold: device.h < content ? device.h : null };
 }

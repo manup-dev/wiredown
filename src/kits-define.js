@@ -10,7 +10,8 @@ const text = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= ma
 const RESERVED = new Set(['screen', 'variant', 'define', 'unknown']);
 const KIND = /^[a-z][a-z0-9-]{1,23}$/;
 const ATTR = /^[a-z][a-z0-9-]{0,23}$/;
-const TYPE = /^(string|number|size|number:\d+-\d+|enum:[a-z0-9:.-]+(\|[a-z0-9:.-]+)*)$/;
+// `ref`: the id of another element on the same screen (lint checks it; paint reads its box).
+const TYPE = /^(string|number|size|ref|number:\d+-\d+|enum:[a-z0-9:.-]+(\|[a-z0-9:.-]+)*)$/;
 const BOX = new Set(['w', 'h', 'pad', 'gap', 'grow', 'align', 'justify', 'span', 'note']);
 
 function checkKind(name, k, who) {
@@ -30,12 +31,15 @@ function checkKind(name, k, who) {
   if (!Array.isArray(flags) || flags.length > 16 || !flags.every((f) => typeof f === 'string' && ATTR.test(f))) bad(`${w}: flags are up to 16 lowercase words`);
   if (typeof k.size !== 'function' || typeof k.paint !== 'function' || (k.hug !== undefined && typeof k.hug !== 'function')) bad(`${w}: size and paint (and hug, if given) are functions`);
   if (k.contract !== undefined && !text(k.contract, 600)) bad(`${w}: contract is 1 to 600 characters`);
-  return Object.freeze({ name, labels: k.labels, attrs: Object.freeze(own), flags: Object.freeze([...flags]), size: k.size, hug: k.hug, paint: k.paint, contract: k.contract });
+  if (k.layer !== undefined && k.layer !== 'under') bad(`${w}: layer is under, or left out`);
+  return Object.freeze({ name, labels: k.labels, attrs: Object.freeze(own), flags: Object.freeze([...flags]), size: k.size, hug: k.hug, paint: k.paint, contract: k.contract, layer: k.layer });
 }
 
 /**
  * Checks a kit and returns it frozen and branded. Throws a TypeError on a malformed kit.
- * spec: { id, name, version, license?, url?, kinds: { [kind]: { labels, attrs?, flags?, size, hug?, paint, contract? } } }.
+ * spec: { id, name, version, license?, url?, kinds: { [kind]: { labels, attrs?, flags?, size, hug?, paint, contract?, layer? } } }.
+ * layer 'under': the kind sits directly on a screen, takes no space, gets the whole screen as its box
+ * and paints beneath the other elements (lines that join elements, such as pipes).
  */
 export function defineKit(spec) {
   const { id, name, version, license, url, kinds } = spec || bad('not a kit object');

@@ -224,12 +224,25 @@ function stamp(text) {
 }
 
 /** layout: layoutScreen output; returns the screen's ops (the frame is the serializer's). */
+// Each element's box by id (the first one wins), for kits that join elements.
+function boxesById(root) {
+  const out = new Map();
+  const stack = [root];
+  while (stack.length) {
+    const b = stack.pop();
+    if (typeof b.node.id === 'string' && !out.has(b.node.id)) out.set(b.node.id, b);
+    for (const c of b.children) stack.push(c);
+  }
+  return out;
+}
+
 /** kits: the host's loaded kits (kits.js), for the block's kit elements. */
 export function paintScreen(layout, mock, screenIndex, blockIndex = 0, kits = []) {
   const look = lookOf(mock.look, mock);
   const ids = new Set((mock.screens || []).map((s) => s.id).filter((id) => typeof id === 'string' && SCREEN_ID.test(id)));
   const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl', kits, use: mock.use || null };
   const root = layout.root;
+  ctx.boxes = boxesById(root);
   const flow = [];
   const over = [];
   for (const c of root.children) (OVERLAYS.has(c.node.kind) ? over : flow).push(c);

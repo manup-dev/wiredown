@@ -1,0 +1,17 @@
+{
+  "name": "wiredown-kit-plant",
+  "version": "0.1.0",
+  "description": "Equipment symbols (pumps, valves, chillers, generators, UPS, racks...) and the pipes and wires between them, as a wiredown kit",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/manup-dev/wiredown.git", "directory": "integrations/kit-plant" },
+  "homepage": "https://github.com/manup-dev/wiredown/tree/main/integrations/kit-plant",
+  "bugs": { "url": "https://github.com/manup-dev/wiredown/issues" },
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "plant.js", "index.d.ts", "README.md", "LICENSE"],
+  "keywords": ["wiredown", "kit", "schematic", "scada", "wireframe"],
+  "peerDependencies": { "wiredown": ">=0.3.0" },
+  "devDependencies": { "wiredown": "file:../.." },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

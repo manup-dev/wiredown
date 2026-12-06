@@ -38,6 +38,9 @@ export function kitKind(n, kits, use) {
   return null;
 }
 
+/** An element of a kit kind on the `under` layer: on a screen, no space, painted beneath the rest. */
+export const isUnder = (n, kit) => !!(kit && n.kit && (kitKind(n, kit.kits, kit.use) || {}).layer === 'under');
+
 /** What a kit sees of an element: copies, so it cannot change the parsed block. */
 const view = (n) => ({ kind: n.typed, id: n.id, labels: [...n.labels], attrs: { ...n.attrs }, flags: [...n.flags] });
 const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
@@ -47,7 +50,7 @@ export function kitHug(spec, n) {
 }
 
 export function kitHeight(spec, n, w) {
-  try { return clamp(spec.size(view(n), w), 8, 2000, S.placeholder); } catch { return S.placeholder; }
+  try { return clamp(spec.size(view(n), w), 0, 2000, S.placeholder); } catch { return S.placeholder; }
 }
 
 const DRAW = new Set(['rect', 'circle', 'line', 'path', 'text', 'cross', 'icon']);
@@ -61,6 +64,8 @@ export function kitPaint(spec, b, ctx) {
       x: b.x, y: b.y, w: b.w, h: b.h,
       look: ctx.look.name, dark: !!ctx.look.dark, rtl: !!ctx.rtl,
       fit, textWidth, tone: toneOf, FONT, LINE,
+      // another element's box on this screen (for lines that join elements), or null
+      boxOf: (id) => { const o = ctx.boxes && typeof id === 'string' ? ctx.boxes.get(id) : null; return o ? { x: o.x, y: o.y, w: o.w, h: o.h } : null; },
     });
   } catch { return null; }
   if (!Array.isArray(ops)) return null;
