@@ -39,7 +39,7 @@ screen reset "Reset password"
 
 One block is one flow: screens, variants of a screen, the links between them and numbered notes. The picture above is the `login` screen, made by `wiredown render`. The same block also draws the `login-error` variant beside it and the `reset` screen. Headers pick the device (`@device phone`, or `@device phone fit` to end each screen at its content) and the look (`@look wire` or `@look clean`, with `dark` after it for a dark look); `@accent cyan`, `@dir rtl` and `@stamp "Concept"` are optional. The whole language is in [docs/language.md](docs/language.md).
 
-This page describes version 0.2.0 (see [CHANGELOG.md](CHANGELOG.md)). wiredown was first called wiremark; fences tagged `wiremark` (or `screens`) still draw.
+This page describes version 0.3.0 (see [CHANGELOG.md](CHANGELOG.md)). wiredown was first called wiremark; fences tagged `wiremark` (or `screens`) still draw.
 
 ## Try it
 
@@ -172,7 +172,7 @@ The order follows the links from the first screen. `@flow cart pay done` plays e
 | Where | How |
 | --- | --- |
 | markdown-it | `md.use(wiredownPlugin)` from the core package |
-| Any web page | one script tag, `<script type="module" src="https://cdn.jsdelivr.net/npm/wiredown@0.2/browser/auto.js"></script>`, draws every `wiredown` code block on the page (add `data-wiredown-manual` to the tag to call `render()` yourself) |
+| Any web page | one script tag, `<script type="module" src="https://cdn.jsdelivr.net/npm/wiredown@0.3/browser/auto.js"></script>`, draws every `wiredown` code block on the page (add `data-wiredown-manual` to the tag to call `render()` yourself) |
 | Astro, Docusaurus, MDX, unified | [`rehype-wiredown`](integrations/rehype/README.md) |
 | VitePress | VitePress uses markdown-it: `markdown: { config: (md) => md.use(wiredownPlugin) }` (not covered by this repository's tests yet) |
 | VS Code | [extension](integrations/vscode/README.md): drawn in the Markdown preview, lint, highlighting, a preview command for `.wiredown` files |
@@ -344,13 +344,13 @@ A pack needs a bundler or an import map. The one script tag above cannot load on
 ```html
 <script type="importmap">
 { "imports": {
-  "wiredown": "https://cdn.jsdelivr.net/npm/wiredown@0.2.0/src/index.js",
-  "wiredown/icons": "https://cdn.jsdelivr.net/npm/wiredown@0.2.0/src/packs-define.js",
+  "wiredown": "https://cdn.jsdelivr.net/npm/wiredown@0.3.0/src/index.js",
+  "wiredown/icons": "https://cdn.jsdelivr.net/npm/wiredown@0.3.0/src/packs-define.js",
   "wiredown-icons-lucide": "https://cdn.jsdelivr.net/npm/wiredown-icons-lucide@0.1.1/index.js"
 } }
 </script>
 <script type="module">
-  import { render } from 'https://cdn.jsdelivr.net/npm/wiredown@0.2.0/browser/auto.js';
+  import { render } from 'https://cdn.jsdelivr.net/npm/wiredown@0.3.0/browser/auto.js';
   import lucide from 'wiredown-icons-lucide';
   render(document, { icons: [lucide] });
 </script>

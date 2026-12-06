@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-06)
 
 - `stat "Live PUE" "1.21" delta="-0.03" tone=good`: a number tile.
 - `tr "Cooling" "CDU approach" "BMS via edge"` rows inside a `table`: one label per cell, at most 12, under the `cols` header. `kindForm` names them `cell1` to `cell12` and `mockPatch` sets one with `labelIndex`.
