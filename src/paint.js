@@ -237,10 +237,11 @@ function boxesById(root) {
 }
 
 /** kits: the host's loaded kits (kits.js), for the block's kit elements. */
-export function paintScreen(layout, mock, screenIndex, blockIndex = 0, kits = []) {
+/** images: the host's image policy (images.js), or null. */
+export function paintScreen(layout, mock, screenIndex, blockIndex = 0, kits = [], images = null) {
   const look = lookOf(mock.look, mock);
   const ids = new Set((mock.screens || []).map((s) => s.id).filter((id) => typeof id === 'string' && SCREEN_ID.test(id)));
-  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl', kits, use: mock.use || null };
+  const ctx = { look, notes: numberNotes(mock), ids, back: backTarget(mock, screenIndex), block: blockIndex, width: layout.width, rtl: mock.dir === 'rtl', kits, use: mock.use || null, images };
   const root = layout.root;
   ctx.boxes = boxesById(root);
   const flow = [];

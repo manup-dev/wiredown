@@ -11,8 +11,9 @@ import { AI_CONTRACT } from '../src/index.js';
 const BASELINE = 57440;
 // The whole 0.2 budget, raised once by the owner: about 10% over fb020e73. 0.3 adds 7000: 4000 for
 // stat, tr, tone, bands, variant children, dark, accent, rtl, stamp and the image types (0.2.0
-// measured 61908; phase 1 66912), 3000 for kits (@use, layout, paint, lint; phase 2 69667).
-const BUDGET = BASELINE + 6000 + 7000;
+// measured 61908; phase 1 66912), 3000 for kits (@use, layout, paint, lint; phase 2 69667, phase 3
+// 70356), and 2000 for images by URL (the src check, paint, lint).
+const BUDGET = BASELINE + 6000 + 9000;
 
 function reachable(entry) {
   const seen = new Set();
@@ -29,7 +30,7 @@ function reachable(entry) {
 
 test('the pack checker (wiredown/icons) is not reachable from the core entry', () => {
   const entry = fileURLToPath(new URL('../src/index.js', import.meta.url));
-  assert.ok(!reachable(entry).some((f) => f.endsWith('packs-define.js') || f.endsWith('kits-define.js')));
+  assert.ok(!reachable(entry).some((f) => f.endsWith('packs-define.js') || f.endsWith('kits-define.js') || f.endsWith('images-allow.js')));
 });
 
 test('library gzip size stays within budget', () => {

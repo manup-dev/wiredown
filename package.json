@@ -18,6 +18,7 @@
     "./fences": { "types": "./src/fences.d.ts", "default": "./src/fences.js" },
     "./icons": { "types": "./src/packs-define.d.ts", "default": "./src/packs-define.js" },
     "./kits": { "types": "./src/kits-define.d.ts", "default": "./src/kits-define.js" },
+    "./images": { "types": "./src/images-allow.d.ts", "default": "./src/images-allow.js" },
     "./browser": "./browser/auto.js",
     "./wiredown.css": "./wiredown.css",
     "./package.json": "./package.json"

@@ -38,7 +38,7 @@ function options(o, frame) {
   const step = Number.isFinite(v.step) && v.step >= 0.5 && v.step <= 30 ? v.step : 2.6;
   const tr = Number.isFinite(v.transition) && v.transition >= 0 ? v.transition : 0.45;
   const pal = frame && v.theme === 'dark' ? DARK : LIGHT;
-  return { step, transition: Math.min(tr, step * 0.4), credit: v.credit !== false, icons: v.icons, kits: v.kits, pal, frame: !!frame };
+  return { step, transition: Math.min(tr, step * 0.4), credit: v.credit !== false, icons: v.icons, kits: v.kits, images: v.images, pal, frame: !!frame };
 }
 
 // UTF-8 bytes of a string, counted without building it.
@@ -120,7 +120,7 @@ function build(body, info, o) {
   let bytes = 0;
   for (const st of steps) {
     const screen = mock.screens[st.index];
-    const svg = renderScreenSvg(mock, st.index, 0, { icons: o.icons, kits: o.kits });
+    const svg = renderScreenSvg(mock, st.index, 0, { icons: o.icons, kits: o.kits, images: o.images });
     if (!svg) return { error: errorSvg([{ line: 0, message: MSG.failed }], o) };
     bytes += utf8Len(svg);
     if (bytes > MAX_ANIMATION_BYTES) return { error: errorSvg([{ line: 0, message: TOO_LARGE }], o) };

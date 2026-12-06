@@ -3,6 +3,7 @@
 import { escapeXml as esc, px } from './escape.js';
 import { lookOf, fillToken, strokeToken, DARK } from './looks.js';
 import { resolveIcon } from './packs.js';
+import { safeImageUrl } from './images.js';
 
 export const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const SCREEN_ID = /^[a-z][a-z0-9-]{0,63}$/;
@@ -102,6 +103,13 @@ function opEl(raw, look, ctx, depth) {
         `<line x1="${px(o.x)}" y1="${px(y2)}" x2="${px(x2)}" y2="${px(o.y)}"${a}/>`;
     }
     case 'text': return textEl(o, look);
+    case 'image': {
+      // only where the host allowed images (paint asked its policy), and checked again here
+      const u = ctx.images ? safeImageUrl(o.href) : null;
+      if (!u) return '';
+      const alt = typeof o.alt === 'string' && o.alt ? `<title>${esc(o.alt)}</title>` : '';
+      return `<image href="${esc(u)}" x="${px(o.x)}" y="${px(o.y)}" width="${px(Math.max(0, o.w))}" height="${px(Math.max(0, o.h))}" preserveAspectRatio="xMidYMid slice">${alt}</image>`;
+    }
     case 'icon': return iconEl(o, look, ctx);
     case 'group': {
       const el = typeof o.el === 'string' && o.el ? ` data-wm-el="${esc(o.el)}"` : '';
@@ -141,5 +149,5 @@ export function serializeScreen(ops, opts = {}) {
     `${paintAttrs(look, look.name === 'clean' ? 'wash' : 'none', 'line', 1, true)}/>` +
     `<text x="${px(W - 4)}" y="${px(-8)}" font-size="11" font-weight="600" text-anchor="end" letter-spacing=".6"` +
     `${paintAttrs(look, 'muted', null)}>Mock</text>`;
-  return head + `<title>${esc(title)}</title>` + plate + frame + opsEl(ops, look, { block, icons: opts.icons }, 0) + '</svg>';
+  return head + `<title>${esc(title)}</title>` + plate + frame + opsEl(ops, look, { block, icons: opts.icons, images: opts.images === true }, 0) + '</svg>';
 }

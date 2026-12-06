@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { lint, formatProblem, render, exportFiles, animate, link, contract, loadPacks, loadKits, UsageError } from './cli-lib.js';
+import { lint, formatProblem, render, exportFiles, animate, link, contract, loadPacks, loadKits, imagePolicy, UsageError } from './cli-lib.js';
 
 const HELP = `wiredown <command>
 
@@ -9,6 +9,8 @@ const HELP = `wiredown <command>
                                                  --icons loads an icon pack module, --kits a kit module
                                                  (repeat either for several; lint, render, animate,
                                                  mcp and contract take both)
+                                                 --allow-images <https prefix/> draws image src= URLs
+                                                 under it (repeatable; lint, render, animate, mcp)
   export <file> --to openui|html [--out dir]     starter code per screen
   animate <file> [--out flow.svg] [--block N] [--step 2.6] [--no-credit] [--icons <module>]
                                                  the flow as one animated SVG (plays as an image);
@@ -40,20 +42,23 @@ try {
   while (argv.includes('--icons')) packs.push(flag('--icons'));
   const kitSpecs = [];
   while (argv.includes('--kits')) kitSpecs.push(flag('--kits'));
+  const allowed = [];
+  while (argv.includes('--allow-images')) allowed.push(flag('--allow-images'));
+  const images = imagePolicy(allowed);
   if (version) { console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version); process.exit(0); }
   if (help || argv.length === 0) { console.log(HELP); process.exit(help ? 0 : 2); }
   const [cmd, ...files] = argv;
   if (root !== undefined && cmd !== 'mcp') throw new UsageError('--root is only for mcp');
   if (cmd === 'lint') {
     if (!files.length) throw new UsageError('lint needs at least one file');
-    const problems = lint(files, { icons: await loadPacks(packs), kits: await loadKits(kitSpecs) });
+    const problems = lint(files, { icons: await loadPacks(packs), kits: await loadKits(kitSpecs), images });
     if (json) console.log(JSON.stringify(problems, null, 2));
     else if (problems.length) console.log(problems.map(formatProblem).join('\n'));
     process.exit(problems.some((p) => p.severity === 'error') ? 1 : 0);
   }
   if (cmd === 'render') {
     if (!files[0]) throw new UsageError('render needs a file');
-    for (const f of render(files[0], { out, format, icons: await loadPacks(packs), kits: await loadKits(kitSpecs) })) console.log(f);
+    for (const f of render(files[0], { out, format, icons: await loadPacks(packs), kits: await loadKits(kitSpecs), images })) console.log(f);
     process.exit(0);
   }
   if (cmd === 'export') {
@@ -63,7 +68,7 @@ try {
   }
   if (cmd === 'animate') {
     if (!files[0]) throw new UsageError('animate needs a file');
-    console.log(animate(files[0], { out, block, step, credit: !noCredit, icons: await loadPacks(packs), kits: await loadKits(kitSpecs) }));
+    console.log(animate(files[0], { out, block, step, credit: !noCredit, icons: await loadPacks(packs), kits: await loadKits(kitSpecs), images }));
     process.exit(0);
   }
   if (cmd === 'link') {
@@ -79,7 +84,7 @@ try {
       const { checkRoot } = await import('./safe-write.js');
       try { checkRoot(root); } catch (e) { throw new UsageError(`--root: ${e.message}`); }
     }
-    serve({ root: root ?? process.cwd(), icons: await loadPacks(packs), kits: await loadKits(kitSpecs) });
+    serve({ root: root ?? process.cwd(), icons: await loadPacks(packs), kits: await loadKits(kitSpecs), images });
   } else if (cmd === 'contract') { process.stdout.write(contract(await loadKits(kitSpecs)) + '\n'); process.exit(0); }
   else throw new UsageError(`unknown command ${cmd}`);
 } catch (err) {

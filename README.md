@@ -112,7 +112,31 @@ An image is a placeholder that says what it stands for:
 image "Revenue by week" type=chart ratio=16:9
 ```
 
-`type` is `photo`, `chart`, `map`, `video`, `illustration`, `logo` or `avatar` and picks the glyph in the middle. `ratio` is `16:9`, `4:3`, `3:2`, `1:1`, `9:16` or `21:9` and sets the height from the width, unless `h=` is given. There is no way to put a picture's data or address in the text: a base64 image would be thousands of tokens and unreadable in a diff, and the drawing never loads anything from the author's text.
+`type` is `photo`, `chart`, `map`, `video`, `illustration`, `logo` or `avatar` and picks the glyph in the middle. `ratio` is `16:9`, `4:3`, `3:2`, `1:1`, `9:16` or `21:9` and sets the height from the width, unless `h=` is given.
+
+A real picture is opt-in, and only the host can opt in. The block names it with `src=`, and the host says which addresses may be drawn:
+
+```
+image "Hero" type=photo src="https://cdn.example.com/site/hero.webp" ratio=16:9
+```
+
+```js
+import { renderMockBlock } from 'wiredown';
+import { allowImages } from 'wiredown/images';
+
+const images = allowImages(['https://cdn.example.com/site/']);
+renderMockBlock(body, info, { images });
+```
+
+From the command line: `wiredown render page.md --allow-images https://cdn.example.com/site/` (repeatable; lint, animate and mcp take it too).
+
+- Without a policy, every image draws its placeholder exactly as before, and lint warns `image_blocked`. The block can never widen the policy.
+- Each prefix is an https origin and path ending in `/`, matched whole: `https://cdn.example.com/site/` never matches `cdn.example.com.other.net` or `/site-old/`.
+- The URL is refused unless it is plain `https`, with no `user@` part, no `..` or encoded dot or slash, no quotes, spaces or control characters, and at most 1,024 characters. `allowImages(prefixes, { data: true })` also admits small `data:image/png|jpeg|webp|gif;base64` URIs (never SVG).
+- `images` may be any function from `src` to a URL or `null` (an asset table, a CDN rewrite, a data URI fetched at build time). Its answer is checked again, and the serializer checks it a third time.
+- The picture fills the box, cropped to it, and the label becomes its text alternative.
+
+What a policy cannot do: an allowed picture is fetched whenever the page is viewed (the image host sees the viewer), it can change after review, and a redirect on an allowed host is followed, so keep prefixes narrow. An SVG shown through `<img>` (as most markdown viewers do) never loads outside images; only SVG inlined in the page shows them, or a data URI.
 
 ## Motion
 
@@ -336,12 +360,12 @@ A pack needs a bundler or an import map. The one script tag above cannot load on
 
 - `parseMock` and every renderer accept any string and never throw; hard limits bound input and the 512 KB output.
 - Parsing and rendering are linear time; a 64 KB adversarial body takes under 100 ms.
-- SVG elements are only `svg g rect circle ellipse line path polyline text tspan title a`; never `foreignObject`, `script`, `style`, `use`, `image` or `iframe`, no `on*` attributes, no `xlink:href`.
+- SVG elements are only `svg g rect circle ellipse line path polyline text tspan title a`; never `foreignObject`, `script`, `style`, `use` or `iframe`, no `on*` attributes, no `xlink:href`. `image` appears only when the host passes an image policy, with an `href` that passed it and the URL checks above.
 - `<a>` carries only `href="#wm-…"` built by the library; `id` attributes are library-made `wm-` ids; author ids appear only as escaped `data-wm-el`.
-- Author text is escaped with exactly `& < > " '`; it never becomes a URL, image, font or CSS.
+- Author text is escaped with exactly `& < > " '`; it never becomes a URL, font or CSS, and becomes an image address only through the host's image policy.
 - Colours come from fixed tokens or a validated `#rgb`/`#rrggbb`; paint is `currentColor` plus one surface variable, never class-only.
 - Output is deterministic and identical in Node and browsers: no `Intl`, `Math.random` or `Date`.
-- The animated SVG from `wiredown animate` and `renderFlowAnimation` is a file of its own, never spliced into a page. It adds one `<style>` of generated CSS and nested `<svg>` elements, and still has no script, `foreignObject`, image, `on*` attribute or outside link.
+- The animated SVG from `wiredown animate` and `renderFlowAnimation` is a file of its own, never spliced into a page. It adds one `<style>` of generated CSS and nested `<svg>` elements, and still has no script, `foreignObject`, `on*` attribute or outside link, and no image unless the host passed an image policy.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

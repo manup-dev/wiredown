@@ -1,6 +1,7 @@
 // Paint for media and data/navigation kinds: image, icon, avatar, badge, list, item, tabs, tab,
 // navbar, tabbar, stat. Tables and their rows are in paintTable.js.
 import { FONT, LINE, S } from './sizes.js';
+import { resolveImage } from './images.js';
 import { wrapText } from './measure.js';
 import { label, fit, textBlock, textWidth, initials, roundRect, inset, xywh, toneFrame } from './paintKit.js';
 import { toneOf } from './looks.js';
@@ -19,6 +20,16 @@ const SHAPES = {
 const HEAT = ['soft', 'mid', 'muted', 'mid', 'muted', 'solid', 'soft', 'mid', 'muted'];
 
 function image(b, ctx) {
+  const url = resolveImage(b.node.attrs.src, ctx.images);
+  if (url) {
+    // the picture fills the box (cropped to it), under a hairline frame; the label is its text alternative
+    const box = inset(b, 1);
+    return [
+      { op: 'rect', ...box, r: ctx.look.radius.control, fill: 'faint' },
+      { op: 'image', href: url, ...box, alt: label(b.node) || '' },
+      { op: 'rect', ...box, r: ctx.look.radius.control, stroke: 'line' },
+    ];
+  }
   const ops = [{ op: 'rect', ...inset(b, 1), r: ctx.look.radius.control, fill: 'faint', stroke: 'line' }];
   // the classic placeholder cross in wire; clean keeps just the picture glyph and caption
   if (!clean(ctx)) ops.push({ op: 'cross', x: b.x + 1, y: b.y + 1, w: b.w - 2, h: b.h - 2, stroke: 'hair' });

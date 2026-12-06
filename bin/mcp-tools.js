@@ -81,7 +81,7 @@ const HANDLERS = {
   get_wiredown_grammar: (a, ctx) => ({ content: [text(AI_CONTRACT + kitContract(ctx.kits || []))] }),
 
   lint_wiredown: (a, ctx) => {
-    const problems = lintMock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits }).map((p) => ({ line: p.line, column: p.column || 1, severity: p.severity, code: p.code, message: p.message }));
+    const problems = lintMock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits, images: ctx.images }).map((p) => ({ line: p.line, column: p.column || 1, severity: p.severity, code: p.code, message: p.message }));
     const structured = { ok: !problems.some((p) => p.severity === 'error'), problems };
     const summary = problems.length ? problems.map(lineOf).join('\n') : 'No problems.';
     return { content: [text(summary), text(JSON.stringify(structured))], structuredContent: structured };
@@ -97,19 +97,19 @@ const HANDLERS = {
   render_wiredown: (a, ctx) => {
     const r = parseMock(a.source, a.info);
     if (!r.ok) return refuse(NOT_PARSED);
-    if (a.outDir === undefined) return { content: [text(renderMockBlock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits }))] };
+    if (a.outDir === undefined) return { content: [text(renderMockBlock(a.source, a.info, { icons: ctx.icons, kits: ctx.kits, images: ctx.images }))] };
     const bad = r.mock.screens.find((s) => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(String(s.id)));
     if (bad) return refuse(`The screen id ${bad.id} cannot be a file name.`);
     const root = ctx.root();
     const segs = outFolder(root, a.outDir);
-    const files = r.mock.screens.map((s, j) => ({ segs, name: `${s.id}.svg`, text: renderScreenSvg(r.mock, j, 0, { icons: ctx.icons, kits: ctx.kits }), what: 'outDir' }));
+    const files = r.mock.screens.map((s, j) => ({ segs, name: `${s.id}.svg`, text: renderScreenSvg(r.mock, j, 0, { icons: ctx.icons, kits: ctx.kits, images: ctx.images }), what: 'outDir' }));
     const written = writeAll(root, files);
     return { content: [text(`Wrote ${written.length} file${written.length === 1 ? '' : 's'}:\n${written.join('\n')}`)] };
   },
 
   animate_wiredown: (a, ctx) => {
     if (!flowPath(a.source, a.info).ok) return refuse(NOT_PARSED);
-    const svg = renderFlowAnimation(a.source, a.info, { icons: ctx.icons, kits: ctx.kits });
+    const svg = renderFlowAnimation(a.source, a.info, { icons: ctx.icons, kits: ctx.kits, images: ctx.images });
     if (isFlowError(svg)) return refuse(svg.includes('too large') ? 'The flow is too large to animate (over 2 MB).' : 'The flow could not be drawn.');
     const root = ctx.root();
     const { segs, name } = outFile(root, a.out);

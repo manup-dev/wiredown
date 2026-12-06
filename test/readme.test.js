@@ -9,6 +9,8 @@ import * as core from '../src/index.js'
 import * as exporters from '../src/export/index.js'
 import * as fences from '../src/fences.js'
 import * as icons from '../src/packs-define.js'
+import * as kits from '../src/kits-define.js'
+import * as images from '../src/images-allow.js'
 import { CONTRACT_EXAMPLE } from '../src/contract.js'
 import { MARKER } from '../bin/marker.js'
 
@@ -22,6 +24,8 @@ const modules = {
   'wiredown/export': Object.keys(exporters),
   'wiredown/fences': Object.keys(fences),
   'wiredown/icons': Object.keys(icons),
+  'wiredown/kits': Object.keys(kits),
+  'wiredown/images': Object.keys(images),
   'wiredown/browser': browserNames,
 }
 

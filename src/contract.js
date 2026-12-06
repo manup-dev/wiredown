@@ -65,7 +65,7 @@ w and h take a number, fill or hug. pad, gap, grow and span are numbers. align i
 
 KINDS (labels, children, own attributes, flags)
 ${groups()}
-Other attribute values: type on an input is text|password|email|number|search|tel|url; on an image it is photo|chart|map|video|illustration|logo|avatar|3d|heatmap|plan|diagram, with ratio 16:9|4:3|3:2|1:1|9:16|21:9; tone is good|bad|warn|info; bg=soft|accent paints a band; a table holds tr "cell" "cell" rows under cols=; options="a, b" for a select; cols="A, B" for a table, or a number 1-12 for a grid; icon=name; placeholder="text"; error="text"; rows=number. Colours are never set by you; the look decides.
+Other attribute values: type on an input is text|password|email|number|search|tel|url; on an image it is photo|chart|map|video|illustration|logo|avatar|3d|heatmap|plan|diagram, with ratio 16:9|4:3|3:2|1:1|9:16|21:9, src="https URL" if allowed; tone is good|bad|warn|info; bg=soft|accent paints a band; a table holds tr "cell" "cell" rows under cols=; options="a, b" for a select; cols="A, B" for a table, or a number 1-12 for a grid; icon=name; placeholder="text"; error="text"; rows=number. Colours are never set by you; the look decides.
 Icons (icon=name or icon "name"): ${ICON_LIST}. Use one of these; Lucide names outside the list draw as a placeholder.
 With an icon pack loaded (@icons lucide | tabler | heroicons), any of its names works, or prefix one name: icon "tabler:brand-figma".
 

@@ -149,20 +149,20 @@ export const ICON_ALIASES: Readonly<Record<string, string>>;
 export function nearestIcon(name: string, names?: readonly string[]): string | null;
 /** Note numbers 1, 2, … in source order across the block; a variant's copy keeps its source number. */
 export function numberNotes(mock: Mock): Map<WmNode, number>;
-export function paintScreen(layout: WmLayout, mock: Mock, screenIndex: number, blockIndex?: number, kits?: readonly Kit[]): Op[];
-export function serializeScreen(ops: Op[], opts: { width: number; height: number; title: string; blockIndex: number; screenId: string; look: 'wire' | 'clean'; dark?: boolean; accent?: string }): string;
+export function paintScreen(layout: WmLayout, mock: Mock, screenIndex: number, blockIndex?: number, kits?: readonly Kit[], images?: ((src: string) => string | null) | null): Op[];
+export function serializeScreen(ops: Op[], opts: { width: number; height: number; title: string; blockIndex: number; screenId: string; look: 'wire' | 'clean'; dark?: boolean; accent?: string; /** true where the host allows images: image ops are drawn (their URLs checked again). */ images?: boolean }): string;
 /** layoutScreen + paintScreen + serializeScreen for mock.screens[screenIndex]. */
 /** host: the icon packs as a list (the 0.2 form), or `{ icons, kits }`. */
-export function renderScreenSvg(mock: Mock, screenIndex: number, blockIndex?: number, host?: readonly IconPack[] | { icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
+export function renderScreenSvg(mock: Mock, screenIndex: number, blockIndex?: number, host?: readonly IconPack[] | { icons?: readonly IconPack[]; kits?: readonly Kit[]; images?: (src: string) => string | null }): string;
 
 /** Storyboard order: groups of screen indexes (a base screen, then its variants), `start` = the prototype's first screen (-1 when none). */
 export function storyboard(mock: Mock): { groups: number[][]; start: number };
 /** The block index as the serializer reads it: an integer 0..9999, else 0. */
 export function blockIndexOf(value: unknown): number;
 /** One <figure class="wm …">: screens strip, notes legend, text outline; or an error card (empty, too large, not drawable). */
-export function renderMockHtml(mock: Mock, opts?: { blockIndex?: number; digest?: string; icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
+export function renderMockHtml(mock: Mock, opts?: { blockIndex?: number; digest?: string; icons?: readonly IconPack[]; kits?: readonly Kit[]; images?: (src: string) => string | null }): string;
 /** Fence body + info string → figure HTML or an error card. Never throws. */
-export function renderMockBlock(body: string, info?: string, opts?: { blockIndex?: number; icons?: readonly IconPack[]; kits?: readonly Kit[] }): string;
+export function renderMockBlock(body: string, info?: string, opts?: { blockIndex?: number; icons?: readonly IconPack[]; kits?: readonly Kit[]; images?: (src: string) => string | null }): string;
 /** `<div class="wm wm-error" role="note">`: one problem inline, several as a list of up to 5. A line below 1 prints the message alone. */
 export function renderErrorCard(errors: ReadonlyArray<{ line?: number; message?: string }> | null | undefined): string;
 /** Layout and prototype-view rules for hosts with a stylesheet, every selector under `.wm`. Never paint. */
@@ -188,7 +188,7 @@ export function isWiredownLang(lang: string): boolean;
  */
 export function wiredownPlugin(
   md: { renderer: { rules: { fence?: (tokens: any[], idx: number, options: any, env: any, self: any) => string } } },
-  opts?: { defer?: (env: any, html: string) => string; icons?: readonly IconPack[]; kits?: readonly Kit[] },
+  opts?: { defer?: (env: any, html: string) => string; icons?: readonly IconPack[]; kits?: readonly Kit[]; images?: (src: string) => string | null },
 ): void;
 export const WM_RENDER_VERSION: 1;
 /** 64-bit FNV-1a in two 32-bit lanes, 16 hex characters. */
@@ -205,7 +205,7 @@ export function mockDigest(body: string, info?: string): string;
 export interface WmLint extends WmError { severity: 'error' | 'warning' }
 /** parseMock's errors and warnings with a severity; unknown_kind, unknown_attr and dangling_link are errors; unknown info words are `unknown_info` warnings at line 0. At most 50. */
 /** With `opts.kits`, kit elements are checked against their kits; a kit the block uses but the host did not load is a `kit_missing` warning. */
-export function lintMock(body: string, info?: string, opts?: { icons?: readonly IconPack[]; kits?: readonly Kit[] }): WmLint[];
+export function lintMock(body: string, info?: string, opts?: { icons?: readonly IconPack[]; kits?: readonly Kit[]; images?: (src: string) => string | null }): WmLint[];
 /** The language reference for agents (3,000 to 7,000 characters), generated from KINDS. */
 export const AI_CONTRACT: string;
 /** A place for an added or moved element: before or after an element, or into a container (`at`

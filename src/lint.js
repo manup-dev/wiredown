@@ -4,6 +4,7 @@ import { parseMock } from './parse.js';
 import { nearestIcon } from './icons.js';
 import { iconContext, packsFrom, resolveIcon } from './packs.js';
 import { kitsFrom } from './kits.js';
+import { imagesFrom, imageProblems } from './images.js';
 import { kitProblems } from './lintKits.js';
 
 export const AS_ERROR = new Set(['unknown_kind', 'unknown_attr', 'dangling_link']);
@@ -57,12 +58,12 @@ function iconProblems(mock, packs) {
   return out;
 }
 
-/** opts: { icons, kits } (icon packs and kits the host loads). */
+/** opts: { icons, kits, images } (icon packs and kits the host loads, its image policy). */
 export function lintMock(body, info, opts) {
   const r = parseMock(body, info);
   const packs = packsFrom(opts);
   const found = r.ok
-    ? [...r.warnings.map((w) => ({ ...w, severity: AS_ERROR.has(w.code) ? 'error' : 'warning' })), ...iconProblems(r.mock, packs), ...kitProblems(r.mock, kitsFrom(opts))]
+    ? [...r.warnings.map((w) => ({ ...w, severity: AS_ERROR.has(w.code) ? 'error' : 'warning' })), ...iconProblems(r.mock, packs), ...kitProblems(r.mock, kitsFrom(opts)), ...imageProblems(r.mock, imagesFrom(opts))]
         .sort((a, b) => a.line - b.line || a.column - b.column)
     : r.errors.map((e) => ({ ...e, severity: 'error' }));
   return [...infoProblems(info), ...found].slice(0, MAX);

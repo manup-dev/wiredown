@@ -36,7 +36,7 @@ const rows = [
   row('checkbox', 'control', 'none', {}, ['checked', 'disabled'], 1),
   row('radio', 'control', 'none', {}, ['checked', 'selected', 'disabled'], 1),
   row('toggle', 'control', 'none', {}, ['on', 'disabled'], 1),
-  row('image', 'media', 'none', { type: 'enum:photo|chart|map|video|illustration|logo|avatar|3d|heatmap|plan|diagram', ratio: 'enum:16:9|4:3|3:2|1:1|9:16|21:9' }, [], 1),
+  row('image', 'media', 'none', { type: 'enum:photo|chart|map|video|illustration|logo|avatar|3d|heatmap|plan|diagram', src: 'string', ratio: 'enum:16:9|4:3|3:2|1:1|9:16|21:9' }, [], 1),
   row('icon', 'media', 'none', { icon: 'string' }, [], 1),
   row('avatar', 'media', 'none', {}, [], 1),
   row('badge', 'media', 'none', { tone: TONES, icon: 'string' }, ['muted'], 1),

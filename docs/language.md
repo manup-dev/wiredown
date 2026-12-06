@@ -20,7 +20,7 @@ One block is one flow. Headers first, then `define`, `screen` and `variant` bloc
 | Text | `h1 h2 h3 text link` |
 | Controls | `button input textarea select checkbox radio toggle` |
 | Media | `image icon avatar badge` |
-| Image options | `image "Hero" type=photo\|chart\|map\|video\|illustration\|logo\|avatar\|3d\|heatmap\|plan\|diagram ratio=16:9\|4:3\|3:2\|1:1\|9:16\|21:9`. `type` picks the centre glyph, `ratio` sets the height from the width unless `h=` is given; that height is kept between 32 and 800, so a very wide image is shorter than its ratio in the SVG (the HTML export keeps the exact ratio). |
+| Image options | `image "Hero" type=photo\|chart\|map\|video\|illustration\|logo\|avatar\|3d\|heatmap\|plan\|diagram ratio=16:9\|4:3\|3:2\|1:1\|9:16\|21:9`. `type` picks the centre glyph, `ratio` sets the height from the width unless `h=` is given; that height is kept between 32 and 800, so a very wide image is shorter than its ratio in the SVG (the HTML export keeps the exact ratio). `src="https://…"` draws the picture only under the host's image policy (`images`, usually `allowImages([prefixes])` from `wiredown/images`, or `--allow-images`); otherwise the placeholder, and lint warns `image_blocked` |
 | Data and navigation | `list item table tr stat tabs tab navbar tabbar` |
 | Table rows | `table cols="System, Signal"` holding `tr "Cooling" "CDU approach"` lines: one label per cell (at most 12), a header band from `cols`, and `rows=` ignored. A `tr` goes only in a table; more cells than columns is a warning |
 | Number tile | `stat "Live PUE" "1.21" delta="-0.03" tone=good icon=gauge`: the name small, the value large, the delta under it in the tone |

@@ -6,6 +6,7 @@ import { basename, extname, join, relative, resolve } from 'node:path';
 import { lintMock, parseMock, isIconPack, isKit, renderScreenSvg, renderMockBlock, escapeXml, AI_CONTRACT, WIREDOWN_CSS } from '../src/index.js';
 import { findFences } from '../src/fences.js';
 import { kitContract } from '../src/kits-define.js';
+import { allowImages } from '../src/images-allow.js';
 import { toHTML, toOpenUI, flowPath, renderFlowAnimation } from '../src/export/index.js';
 import { isFlowError } from '../src/export/animate.js';
 import { playgroundLink } from './link.js';
@@ -42,9 +43,9 @@ export function blocksOf(path) {
   return [{ body: text, info: 'wiredown', bodyLine: 1, openLine: 1 }];
 }
 
-export function lint(paths, { icons, kits } = {}) {
+export function lint(paths, { icons, kits, images } = {}) {
   const out = [];
-  for (const path of paths) for (const b of blocksOf(path)) for (const p of lintMock(b.body, b.info, { icons, kits })) {
+  for (const path of paths) for (const b of blocksOf(path)) for (const p of lintMock(b.body, b.info, { icons, kits, images })) {
     out.push({ file: path, line: p.line > 0 ? b.bodyLine + p.line - 1 : b.openLine, column: p.column || 1, severity: p.severity, code: p.code, message: p.message });
   }
   return out;
@@ -52,13 +53,13 @@ export function lint(paths, { icons, kits } = {}) {
 
 export const formatProblem = (p) => `${relative(process.cwd(), p.file) || p.file}:${p.line}:${p.column} ${p.severity} ${p.code} ${p.message}`;
 
-export function render(path, { out = '.', format = 'svg', icons, kits } = {}) {
+export function render(path, { out = '.', format = 'svg', icons, kits, images } = {}) {
   mkdirSync(out, { recursive: true });
   const stem = basename(path, extname(path));
   const blocks = blocksOf(path);
   const written = [];
   if (format === 'html') {
-    const figs = blocks.map((b, i) => renderMockBlock(b.body, b.info, { blockIndex: i, icons, kits })).join('\n');
+    const figs = blocks.map((b, i) => renderMockBlock(b.body, b.info, { blockIndex: i, icons, kits, images })).join('\n');
     const file = join(out, `${stem}.html`);
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>${escapeXml(stem)}</title><style>${WIREDOWN_CSS}</style>\n${figs}\n`);
     return [file];
@@ -68,7 +69,7 @@ export function render(path, { out = '.', format = 'svg', icons, kits } = {}) {
     if (!r.ok) throw new UsageError(`${path}: block ${i + 1} does not parse (run wiredown lint)`);
     r.mock.screens.forEach((s, j) => {
       const file = join(out, `${stem}${blocks.length > 1 ? `-${i + 1}` : ''}-${s.id}.svg`);
-      writeFileSync(file, marked(renderScreenSvg(r.mock, j, i, { icons, kits })));
+      writeFileSync(file, marked(renderScreenSvg(r.mock, j, i, { icons, kits, images })));
       written.push(file);
     });
   });
@@ -94,7 +95,7 @@ export function exportFiles(path, { to, out = '.' }) {
 }
 
 /** One block's flow as a standalone animated SVG file. `block` is 1-based (default the first fence). */
-export function animate(path, { out = 'flow.svg', block = '1', step, credit = true, icons, kits } = {}) {
+export function animate(path, { out = 'flow.svg', block = '1', step, credit = true, icons, kits, images } = {}) {
   const blocks = blocksOf(path);
   const n = Number(block);
   if (!blocks.length) throw new UsageError(`${path} has no wiredown block`);
@@ -103,7 +104,7 @@ export function animate(path, { out = 'flow.svg', block = '1', step, credit = tr
   if (s !== undefined && !(s >= 0.5 && s <= 30)) throw new UsageError('--step must be seconds from 0.5 to 30');
   const b = blocks[n - 1];
   if (!flowPath(b.body, b.info).ok) throw new UsageError(`${path}: block ${n} does not parse (run wiredown lint)`);
-  const svg = renderFlowAnimation(b.body, b.info, { step: s, credit, icons, kits });
+  const svg = renderFlowAnimation(b.body, b.info, { step: s, credit, icons, kits, images });
   if (isFlowError(svg)) throw new UsageError(`${path}: block ${n} ${svg.includes('too large') ? 'is too large to animate (over 2 MB)' : 'could not be drawn'}`);
   writeFileSync(out, marked(svg));
   return out;
@@ -122,4 +123,10 @@ export function link(path, { block = '1' } = {}) {
 }
 
 /** The language reference, with each loaded kit's kinds after it. */
+/** The image policy for --allow-images prefixes, or null when none are given (images stay off). */
+export function imagePolicy(prefixes) {
+  if (!prefixes.length) return null;
+  try { return allowImages(prefixes); } catch (e) { throw new UsageError(`--allow-images: ${e.message.replace(/^allowImages: /, '')}`); }
+}
+
 export const contract = (kits = []) => AI_CONTRACT + kitContract(kits);

@@ -40,6 +40,7 @@ wiredown describes UI screens as text inside a markdown fence tagged `wiredown`.
 - `-> id` must name a screen in the same block, or `back`. Anything else is a `dangling_link` error.
 - Give an explicit `#id` to every element you will link to, patch in a variant or refer to later.
 - Use a kit's kinds (such as `chart` from `@use charts`) only when the grammar you were given lists them under KITS.
+- Write `src=` on an image only with an https address the user gave you. It draws only where the host allows images; elsewhere it stays a placeholder, which is fine.
 - Show states (error, loading, empty, success) as `variant` blocks of a screen, not as copies of it. A variant can add elements: indent them under a patch line.
 - Keep labels short and real: the words a person would read on the screen.
 - To change one element later, edit only its line.

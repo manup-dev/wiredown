@@ -3,6 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMock, renderScreenSvg, renderMockBlock, renderMockHtml, renderErrorCard } from '../src/index.js';
+import { allowImages } from '../src/images-allow.js';
+
+// The one host policy these tests allow images under, and what an allowed <image> must look like.
+const ALLOWED = 'https://cdn.example.com/site/';
+const POLICY = allowImages([ALLOWED]);
+const IMAGE = /^<image href="https:\/\/cdn\.example\.com\/site\/[A-Za-z0-9\-._~!$&;+,=:%\/?]*" x="[\d.-]+" y="[\d.-]+" width="[\d.]+" height="[\d.]+" preserveAspectRatio="xMidYMid slice">$/;
 
 const TAGS = new Set('svg g rect circle ellipse line path polyline text tspan title a'.split(' '));
 const ATTRS = new Set([
@@ -18,8 +24,13 @@ const AUTHOR_VALUES = new Set(['aria-label', 'data-wm-el']);
 // The root <svg> carries exactly this constant style (and nothing else may).
 const ROOT_STYLE = 'max-width:100%;height:auto';
 
-function assertSafe(svg, what) {
+// images: true where the host allowed images; each <image> must then match IMAGE exactly.
+function assertSafe(svg, what, images = false) {
   const msg = (m) => `${what}: ${m}`;
+  if (images) {
+    for (const m of svg.matchAll(/<image[^>]*>/g)) assert.match(m[0], IMAGE, msg('image'));
+    svg = svg.replace(/<image[^>]*>/g, '<g>').replace(/<\/image>/g, '</g>');
+  }
   assert.equal(svg.split('<svg').length - 1, 1, msg('one <svg'));
   assert.ok(new RegExp(`^<svg [^>]*\\sstyle="${ROOT_STYLE}"[^>]*>`).test(svg), msg('root svg has the max-width style'));
   assert.ok(!svg.slice(svg.indexOf('>')).includes(`style="${ROOT_STYLE}"`), msg('only the root svg has it'));
@@ -63,14 +74,14 @@ function assertSafe(svg, what) {
   assert.ok(!/javascript:/i.test(outsideText), msg('javascript: outside text'));
 }
 
-function renderAll(src, info) {
+function renderAll(src, info, host) {
   const r = parseMock(src, info);
   if (!r.ok) return [];
   const out = [];
   for (const look of ['wire', 'clean']) {
     for (const extra of [{}, { dark: true, accent: 'cyan', dir: 'rtl' }]) {
       Object.assign(r.mock, { look, dark: undefined, accent: undefined, dir: undefined }, extra);
-      for (let i = 0; i < r.mock.screens.length; i++) out.push(renderScreenSvg(r.mock, i, 0));
+      for (let i = 0; i < r.mock.screens.length; i++) out.push(renderScreenSvg(r.mock, i, 0, host));
     }
   }
   return out;
@@ -137,7 +148,8 @@ function hostileBlock(label) {
     `  stack bg=soft`,
     `    stat ${L} ${M} delta=${M} tone=good icon=${M}`,
     `    card ${L} tone=bad`,
-    `    image ${L} type=3d`,
+    `    image ${L} type=3d src=${L}`,
+    `    image ${L} type=photo src="${ALLOWED}a.png?v=1&w=2"`,
     `  toast ${L}`,
     `screen b ${L}`,
     `  text ${L}`,
@@ -154,6 +166,15 @@ test('hostile labels and attributes render safely everywhere', () => {
     const svgs = renderAll(hostileBlock(label));
     assert.ok(svgs.length > 0, `parses: ${JSON.stringify(label)}`);
     for (const svg of svgs) { assertSafe(svg, JSON.stringify(label)); rendered++; }
+    // under the host policy: the allowed image draws, the hostile src never does
+    let drawn = 0;
+    for (const svg of renderAll(hostileBlock(label), '', { images: POLICY })) {
+      assertSafe(svg, `images: ${JSON.stringify(label)}`, true);
+      const n = (svg.match(/<image /g) || []).length;
+      assert.ok(n <= 1, 'only the allowed image');
+      drawn += n;
+    }
+    assert.equal(drawn, 4, 'the allowed image, in both looks, light and dark');
   }
   assert.ok(rendered >= LABELS.length * 4);
 });
@@ -208,6 +229,7 @@ test('seeded fuzz: 300 hostile strings stay inside the allowlist', () => {
     const s = fuzzString();
     // 1. through the parser (when the lexer accepts it)
     for (const svg of renderAll(hostileBlock(s.replace(/\n/g, ' ')))) { assertSafe(svg, `parse #${k}`); parsedOk++; }
+    for (const svg of renderAll(hostileBlock(s.replace(/\n/g, ' ')), '', { images: POLICY })) assertSafe(svg, `images #${k}`, true);
     // 2. straight into the tree, as if a parser bug let anything through
     const mock = structuredClone(base.mock);
     mock.title = s;

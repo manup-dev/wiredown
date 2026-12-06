@@ -6,6 +6,7 @@ import { messageCard, MSG } from './card.js';
 import { mockDigest } from './digest.js';
 import { packsFrom } from './packs.js';
 import { kitsFrom } from './kits.js';
+import { imagesFrom } from './images.js';
 
 export const MAX_BLOCKS_PER_DOC = 50;
 
@@ -42,7 +43,7 @@ export function wiredownPlugin(md, opts = {}) {
     // env.wmMode === 'digest': a host that only needs what a render depends on (never serves the
     // HTML) gets an empty figure carrying the block digest, at the cost of one hash.
     if (scope.wmMode === 'digest') return defer(scope, `<figure class="wm" data-wm-digest="${mockDigest(t.content, t.info)}"></figure>`);
-    const html = n >= MAX_BLOCKS_PER_DOC ? messageCard(MSG.tooMany) : renderMockBlock(t.content, t.info, { blockIndex, icons: packsFrom(opts), kits: kitsFrom(opts) });
+    const html = n >= MAX_BLOCKS_PER_DOC ? messageCard(MSG.tooMany) : renderMockBlock(t.content, t.info, { blockIndex, icons: packsFrom(opts), kits: kitsFrom(opts), images: imagesFrom(opts) });
     return defer(scope, html);
   };
 }
