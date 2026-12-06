@@ -132,7 +132,7 @@ From the command line: `wiredown render page.md --allow-images https://cdn.examp
 
 - Without a policy, every image draws its placeholder exactly as before, and lint warns `image_blocked`. The block can never widen the policy.
 - Each prefix is an https origin and path ending in `/`, matched whole: `https://cdn.example.com/site/` never matches `cdn.example.com.other.net` or `/site-old/`.
-- The URL is refused unless it is plain `https`, with no `user@` part, no `..` or encoded dot or slash, no quotes, spaces or control characters, and at most 1,024 characters. `allowImages(prefixes, { data: true })` also admits small `data:image/png|jpeg|webp|gif;base64` URIs (never SVG).
+- The URL is refused unless it is plain `https` to a named host (no IP address in any spelling, so the host a browser loads is the host the text shows), with no `user@` part, no `..` or encoded dot or slash, no quotes, spaces, control characters or fragment, a port only from 1 to 65535 (not `:443`), and at most 1,024 characters. A fuzz test checks every accepted URL against the WHATWG URL parser. `allowImages(prefixes, { data: true })` also admits small `data:image/png|jpeg|webp|gif;base64` URIs (never SVG).
 - `images` may be any function from `src` to a URL or `null` (an asset table, a CDN rewrite, a data URI fetched at build time). Its answer is checked again, and the serializer checks it a third time.
 - The picture fills the box, cropped to it, and the label becomes its text alternative.
 

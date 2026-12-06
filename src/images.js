@@ -9,7 +9,10 @@ const MAX_DATA = 200000;
 const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 // https, a dotted lowercase host, an optional port, then a path and query of plain URL characters:
 // no user@ part, no quotes, brackets, backslashes, spaces or control characters.
-const HTTPS = new RegExp(`^https://${LABEL}(?:\\.${LABEL})+(?::\\d{1,5})?(?:/[A-Za-z0-9\\-._~!$&+,;=:%/]*)?(?:\\?[A-Za-z0-9\\-._~!$&+,;=:%/?]*)?$`);
+// The last label starts with a letter, so no spelling of an IPv4 address (127.0.0.1, 0x7f.1) gets
+// through: a browser would read those as a different host than the text shows. A port is 1-65535,
+// with no leading zero, and not 443 (which browsers drop, so the text would not be what is loaded).
+const HTTPS = new RegExp(`^https://(?:${LABEL}\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::([1-9]\\d{0,4}))?/[A-Za-z0-9\\-._~!$&+,;=:%/]*(?:\\?[A-Za-z0-9\\-._~!$&+,;=:%/?]*)?$`);
 // dot segments, and the encodings of a dot, a slash or a backslash, could step out of an allowed path
 const ESCAPES = /(^|\/)\.\.?(\/|\?|$)|%2e|%2f|%5c/i;
 const DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -21,9 +24,12 @@ export function safeImageUrl(u) {
   if (u.length > MAX_URL || !/^https:\/\//i.test(u)) return null;
   const end = u.slice(8).search(/[/?]/);
   const authority = end < 0 ? u.slice(8) : u.slice(8, 8 + end);
-  const out = `https://${authority.toLowerCase()}${end < 0 ? '' : u.slice(8 + end)}`;
-  const path = end < 0 ? '' : out.slice(8 + end).split('?')[0];
-  return HTTPS.test(out) && !ESCAPES.test(path) ? out : null;
+  // the path always starts with "/", as a browser writes it (https://a.com?x is https://a.com/?x)
+  const rest = end < 0 ? '/' : u[8 + end] === '?' ? `/${u.slice(8 + end)}` : u.slice(8 + end);
+  const out = `https://${authority.toLowerCase()}${rest}`;
+  const m = HTTPS.exec(out);
+  if (!m || (m[1] && (Number(m[1]) > 65535 || m[1] === '443'))) return null;
+  return ESCAPES.test(rest.split('?')[0]) ? null : out;
 }
 
 /** The host's image policy, or null (images off). */

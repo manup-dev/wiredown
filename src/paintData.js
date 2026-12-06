@@ -22,12 +22,13 @@ const HEAT = ['soft', 'mid', 'muted', 'mid', 'muted', 'solid', 'soft', 'mid', 'm
 function image(b, ctx) {
   const url = resolveImage(b.node.attrs.src, ctx.images);
   if (url) {
-    // the picture fills the box (cropped to it), under a hairline frame; the label is its text alternative
+    // the picture fills the box (cropped to it), under a square hairline frame (a picture cannot be
+    // clipped round without a clipPath); the label is its text alternative
     const box = inset(b, 1);
     return [
-      { op: 'rect', ...box, r: ctx.look.radius.control, fill: 'faint' },
+      { op: 'rect', ...box, fill: 'faint' },
       { op: 'image', href: url, ...box, alt: label(b.node) || '' },
-      { op: 'rect', ...box, r: ctx.look.radius.control, stroke: 'line' },
+      { op: 'rect', ...box, stroke: 'line' },
     ];
   }
   const ops = [{ op: 'rect', ...inset(b, 1), r: ctx.look.radius.control, fill: 'faint', stroke: 'line' }];

@@ -58,3 +58,16 @@ test('a malformed sibling script src does not stop findOwnScript', async () => {
   assert.ok(findOwnScript(d, u))
   assert.equal(findOwnScript(load(`<head><script type="module" src="http://[bad"></script></head>`), u), null)
 })
+
+test('render(document, { images }) draws allowed pictures; without the option none', async () => {
+  const { allowImages } = await import('../../src/images-allow.js')
+  const page = `<!doctype html><body><pre><code class="language-wiredown">image "Hero" src="https://cdn.example.com/site/a.png" h=80
+image "Other" src="https://evil.net/a.png" h=80</code></pre></body>`
+  const { render } = await import('../../browser/auto.js?manual')
+  let doc = load(page)
+  assert.equal(render(doc, { images: allowImages(['https://cdn.example.com/site/']) }), 1)
+  assert.deepEqual([...doc.querySelectorAll('image')].map((i) => i.getAttribute('href')), ['https://cdn.example.com/site/a.png'])
+  doc = load(page)
+  assert.equal(render(doc), 1)
+  assert.equal(doc.querySelectorAll('image').length, 0)
+})

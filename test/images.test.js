@@ -13,6 +13,8 @@ test('safeImageUrl keeps plain https and small data images, and lowercases the h
   assert.equal(safeImageUrl(OK), OK);
   assert.equal(safeImageUrl('HTTPS://CDN.Example.com/site/A.png?v=2'), 'https://cdn.example.com/site/A.png?v=2');
   assert.equal(safeImageUrl('https://cdn.example.com:8443/a.png'), 'https://cdn.example.com:8443/a.png');
+  assert.equal(safeImageUrl('https://cdn.example.com?v=1'), 'https://cdn.example.com/?v=1', 'the path starts with /, as a browser writes it');
+  assert.equal(safeImageUrl('https://xn--mnchen-3ya.example/a.png'), 'https://xn--mnchen-3ya.example/a.png', 'punycode hosts are plain ascii');
   assert.ok(safeImageUrl('data:image/png;base64,iVBORw0KGgo='));
 });
 
@@ -23,7 +25,9 @@ test('safeImageUrl refuses other schemes and anything malformed', () => {
     'https://user:pw@cdn.example.com/a.png', 'https://user@cdn.example.com/a.png', 'https://cdn.example.com\\@evil.net/a.png',
     'https://cdn.example.com/site/../private/a.png', 'https://cdn.example.com/site/%2e%2e/a.png', 'https://cdn.example.com/site%2fa.png',
     'https://cdn.example.com/a b.png', 'https://cdn.example.com/a.png"onload="x', "https://cdn.example.com/a.png'", 'https://cdn.example.com/a\n.png',
-    'https://cdn.example.com/<script>', 'https://localhost/a.png', 'https://-bad.com/a.png', `https://cdn.example.com/${'a'.repeat(1100)}`,
+    'https://cdn.example.com/<script>', 'https://localhost/a.png', 'https://127.0.0.1/a.png', 'https://0x7f.1/a.png',
+    'https://cdn.example.com:443/a.png', 'https://cdn.example.com:0443/a.png', 'https://cdn.example.com:99999/a.png', 'https://cdn.example.com:0/a',
+    'https://cdn.example.com./a.png', 'https://cdn.example.com/a.png#frag', 'https://cdn.exämple.com/a.png', '\thttps://cdn.example.com/a.png', 'https://-bad.com/a.png', `https://cdn.example.com/${'a'.repeat(1100)}`,
     `data:image/png;base64,${'A'.repeat(200001)}`, 42, null, undefined, {},
   ]) assert.equal(safeImageUrl(u), null, String(u).slice(0, 60));
 });
@@ -37,7 +41,11 @@ test('allowImages matches whole origins and path prefixes only', () => {
     'data:image/png;base64,iVBORw0KGgo=',
   ]) assert.equal(policy(u), null, u);
   assert.ok(allowImages([], { data: true })('data:image/png;base64,iVBORw0KGgo='));
-  for (const bad of [['https://cdn.example.com'], ['http://cdn.example.com/'], ['https://cdn.example.com/a?x/'], ['data:image/png;base64,AA=/'], [7], 'x'])
+  // an origin alone means its root, still matched whole
+  const root = allowImages(['https://cdn.example.com']);
+  assert.equal(root('https://cdn.example.com/a.png'), 'https://cdn.example.com/a.png');
+  assert.equal(root('https://cdn.example.com.evil.net/a.png'), null);
+  for (const bad of [['https://cdn.example.com:443/'], ['https://127.0.0.1/'], ['http://cdn.example.com/'], ['https://cdn.example.com/a?x/'], ['data:image/png;base64,AA=/'], [7], 'x'])
     assert.throws(() => allowImages(bad), TypeError);
 });
 

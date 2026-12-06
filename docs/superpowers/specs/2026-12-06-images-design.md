@@ -26,10 +26,19 @@ the block names.
    cannot return another scheme.
 3. The serializer re-checks the op's `href`, and writes it only when told images are allowed.
 
-`safeImageUrl` admits `https:` with a dotted lowercase host, optional port, and a path and query of
+`safeImageUrl` admits `https:` with a dotted lowercase host whose last label starts with a letter (no
+IPv4 spelling such as `127.0.0.1` or `0x7f.1`, which a browser reads as a different host than the
+text), an optional port 1-65535 without a leading zero and not 443, and a path (always starting with
+`/`, as a browser writes it) and query of
 plain URL characters: no `user@`, quotes, brackets, backslashes, spaces or control characters, no
 `.`/`..` segments or `%2e %2f %5c`, at most 1,024 characters. Or `data:image/png|jpeg|webp|gif;base64`
 up to 200,000 characters (never SVG), which `allowImages` admits only with `{ data: true }`.
+
+`test/images-fuzz.test.js` checks the checks differentially: of 40,000 seeded hostile URLs, every
+accepted one must have `new URL(u).href === u`, https, no user or fragment, a named host, and (for
+the prefix policy) the allowed origin and path prefix. `test/images-e2e.test.js` covers every
+renderer, variants, patch, lint, exports, the CLI and MCP. A real browser loaded only the allowed
+addresses from inline SVG, and none from the same SVG shown through `<img>`.
 
 Kits cannot emit `image` ops (their paint is filtered to plain drawing ops).
 
